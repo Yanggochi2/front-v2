@@ -80,19 +80,37 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     return enqueue((baseVersion) => patchScheduleCells(api.scheduleId, { baseVersion, changes: body }));
   }
 
-  function setDuty(row: number, col: number, duty: EditableDutyCode) {
-    if (!api.editable) return;
-    const old = rows[row].cells[col].duty;
-    if (old === duty) return;
-    const item: HistoryItem = [{ row, col, prev: old, next: duty }];
+  // 여러 칸을 같은 근무로 바꾼다. duty가 null이면 비운다(취소). 되돌리기 한 번에 전부 돌아간다.
+  // 소속 기간 밖처럼 고칠 수 없는 칸과 이미 같은 값인 칸은 건너뛴다. 화면을 먼저 바꾸고 저장이 실패하면 되돌린다.
+  function setCells(cells: CellPos[], duty: EditableDutyCode | null): Promise<boolean> {
+    if (!api.editable) return Promise.resolve(false);
+    const item: HistoryItem = cells
+      .filter(({ row, col }) => rows[row].cells[col].editable !== false && rows[row].cells[col].duty !== duty)
+      .map(({ row, col }) => ({ row, col, prev: rows[row].cells[col].duty, next: duty }));
+    if (item.length === 0) return Promise.resolve(true);
     setHistory((h) => [...h, item]);
     setFuture([]);
     writeCells(item, "next");
-    void save(item, "next").then((ok) => {
-      if (ok) return;
-      writeCells(item, "prev");
-      setHistory((h) => h.filter((x) => x !== item));
+    return save(item, "next").then((ok) => {
+      if (!ok) {
+        writeCells(item, "prev");
+        setHistory((h) => h.filter((x) => x !== item));
+      }
+      return ok;
     });
+  }
+
+  function setDuty(row: number, col: number, duty: EditableDutyCode | null) {
+    void setCells([{ row, col }], duty);
+  }
+
+  // 근무표를 텅 빈 처음 상태로 돌린다 (연차·교육 포함 모든 칸). 되돌리기로 복구할 수 있다.
+  // 돌려놓은 칸 수를 알려 준다. 이미 비어 있으면 0.
+  async function clearAll(): Promise<number> {
+    const targets: CellPos[] = [];
+    rows.forEach((r, row) => r.cells.forEach((c, col) => c.duty !== null && c.editable !== false && targets.push({ row, col })));
+    if (targets.length === 0) return 0;
+    return (await setCells(targets, null)) ? targets.length : -1;
   }
 
   // 강제 OFF: 고른 칸을 한 번에 OFF로 바꾼다. 인원 부족 등 위반이 생겨도 서버가 막지 않는다.
@@ -174,6 +192,8 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     canUndo: api.editable && history.length > 0,
     canRedo: api.editable && future.length > 0,
     setDuty,
+    setCells,
+    clearAll,
     forceOff,
     undo,
     redo,

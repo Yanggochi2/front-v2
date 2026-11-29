@@ -8,7 +8,7 @@ type Props = {
   title: string; // 어느 칸인지 (예: 김서연 · 11월 12일 (목))
   current: DutyCode | null; // 지금 들어 있는 근무
   problems?: string[]; // 이 칸에 걸린 위반 메시지
-  onPick: (code: EditableDutyCode) => void;
+  onPick: (code: EditableDutyCode | null) => void; // null = 지우기(취소)
 };
 
 // 화면 좌표(fixed)로 놓아 시트 스크롤 영역에 잘리지 않게 한다.
@@ -57,7 +57,17 @@ export default function ScheduleCellPopover({ top, left, above, title, current, 
           );
         })}
       </div>
-      <p className="text-[14px] font-medium text-ink-sub">누르면 바로 저장돼요 · 키보드 D·E·N·O로도 고를 수 있어요</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[14px] font-medium text-ink-sub">누르면 바로 저장돼요 · 키보드 D·E·N·O, 지우기는 Delete</p>
+        <button
+          type="button"
+          disabled={current === null}
+          onClick={() => onPick(null)}
+          className="h-9 shrink-0 rounded-[10px] border border-line bg-white px-3 text-[15px] font-bold text-ink-sub transition-colors hover:border-grid hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+        >
+          지우기
+        </button>
+      </div>
     </div>
   );
 }

@@ -19,6 +19,9 @@ export const DUTY_STYLE: Record<
 // 직접 입력할 수 있는 코드. 10/26 계약부터 연차(AL)·교육(ED)도 수간호사가 종이 달력을 보고 넣는다.
 export const DUTY_ORDER: EditableDutyCode[] = ["D", "E", "N", "O", "AL", "ED"];
 
+// 칸 바꾸기(브러시)로 고를 수 있는 것: 근무 또는 "지우기"(칸을 비움 = 취소)
+export type Brush = EditableDutyCode | "CLEAR";
+
 // 브러시 버튼 배경 (OFF는 Figma에서 회색 칩 색)
 export const BRUSH_BG: Record<DutyCode, string> = {
   D: "bg-duty-d text-duty-d-ink",

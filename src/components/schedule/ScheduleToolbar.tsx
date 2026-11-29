@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 import ScheduleSegmented from "@/components/ui/ScheduleSegmented";
 import ScheduleToggle from "@/components/ui/ScheduleToggle";
-import type { EditableDutyCode, ScheduleRowSort } from "@/types/schedule.type";
-import { BRUSH_BG, BRUSH_RING, DUTY_ORDER, DUTY_STYLE } from "./dutyStyle";
+import type { ScheduleRowSort } from "@/types/schedule.type";
+import { BRUSH_BG, BRUSH_RING, DUTY_ORDER, DUTY_STYLE, type Brush } from "./dutyStyle";
 
 type Props = {
   // false면(확정·자동 생성 중·서버 연결 실패) 눌리지 않는 도구를 늘어놓는 대신 readOnlyNote 안내와 정렬만 보여 준다
   editable: boolean;
   readOnlyNote: string;
-  brush: EditableDutyCode | null;
-  onBrushChange: (code: EditableDutyCode | null) => void;
+  brush: Brush | null;
+  onBrushChange: (code: Brush | null) => void;
   // 칸 고르기 모드. 켜면 칸을 눌러(끌어서) 여러 칸을 고르고, 아래 막대에서 한 번에 처리한다
   // off: 강제 OFF 지정 (7차 미팅) · regen: 고른 칸만 다시 짜기 (11/16 미팅)
   pickMode: PickMode | null;
@@ -22,6 +22,7 @@ type Props = {
   onCheckOnlyChange: (value: boolean) => void;
   sort: ScheduleRowSort;
   onSortChange: (value: ScheduleRowSort) => void;
+  onClearAll: () => void; // 근무표를 텅 빈 처음 상태로 (확인 창은 시트에서 연다)
 };
 
 export type PickMode = "off" | "regen";
@@ -91,6 +92,7 @@ export default function ScheduleToolbar({
   onCheckOnlyChange,
   sort,
   onSortChange,
+  onClearAll,
 }: Props) {
   const sortControl = (
     <div className="flex items-center gap-2">
@@ -136,6 +138,21 @@ export default function ScheduleToolbar({
             </button>
           );
         })}
+        {/* 지우기: 누른 칸을 비운다 (OFF·D 같은 근무를 취소) */}
+        <button
+          type="button"
+          aria-pressed={brush === "CLEAR"}
+          onClick={() => onBrushChange(brush === "CLEAR" ? null : "CLEAR")}
+          title="누르는 칸의 근무를 지워요 (빈 칸으로)"
+          className={`flex h-11 items-center gap-2 rounded-[12px] px-3.5 text-[16px] font-bold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+            brush === "CLEAR"
+              ? "bg-ink text-white shadow-[0_2px_8px_rgb(25_31_40/0.12)]"
+              : "border border-line bg-white text-ink-sub hover:border-grid hover:text-ink"
+          }`}
+        >
+          <span aria-hidden className="size-4 rounded-[5px] border border-dashed border-grid bg-white" />
+          지우기
+        </button>
         <span aria-hidden className="mx-1 h-6 w-px bg-line" />
         {PICK_BUTTONS.map(({ mode, label, title }) => {
           const active = pickMode === mode;
@@ -184,6 +201,14 @@ export default function ScheduleToolbar({
         >
           <HistoryIcon redo />
           <span className="hidden min-[1440px]:inline">다시 실행</span>
+        </button>
+        <button
+          type="button"
+          onClick={onClearAll}
+          title="모든 칸을 비워 처음(텅 빈) 상태로 돌려요"
+          className="flex h-11 items-center gap-1.5 rounded-[12px] border border-line bg-white px-3 text-[16px] font-bold text-ink-sub transition-colors hover:border-danger hover:text-danger"
+        >
+          전체 비우기
         </button>
         <span aria-hidden className="mx-1 h-6 w-px bg-line" />
         <ScheduleToggle checked={checkOnly} onChange={onCheckOnlyChange} label="확인 필요한 칸만 보기" />
