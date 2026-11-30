@@ -600,7 +600,6 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
           </div>
         </section>
       </div>
-      <GenerationOverlay open={generation.loading} />
       {popover ? (
         <ScheduleCellPopover
           top={popover.top}
@@ -612,6 +611,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
           onPick={pick}
         />
       ) : null}
+      <GenerationOverlay open={generation.loading} />
     </>
   );
 }
