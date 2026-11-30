@@ -2,10 +2,11 @@
 
 import ScheduleButton from "@/components/ui/ScheduleButton";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
+import StaffingShortageDialog from "./StaffingShortageDialog";
 
 // 근무표가 없는 달에서 바로 자동 생성을 시작한다. 빈 근무표를 만든 뒤 생성하고, 끝나면 근무표(또는 진행·실패 화면)로 간다.
 export default function ScheduleGenerateButton({ yearMonth }: { yearMonth: string }) {
-  const { start, loading, error } = useGenerationStart();
+  const { start, loading, error, shortage, allowShortage, dismissShortage } = useGenerationStart();
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -17,6 +18,7 @@ export default function ScheduleGenerateButton({ yearMonth }: { yearMonth: strin
           {error}
         </p>
       ) : null}
+      <StaffingShortageDialog shortage={shortage} busy={loading} error={error} onAllow={() => void allowShortage()} onClose={dismissShortage} />
     </div>
   );
 }
