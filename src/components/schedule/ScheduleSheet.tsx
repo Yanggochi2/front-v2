@@ -6,7 +6,6 @@ import { movePeriod, scheduleHref } from "@/lib/schedulePeriod";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ScheduleButton from "@/components/ui/ScheduleButton";
 import ScheduleChip from "@/components/ui/ScheduleChip";
-import Spinner from "@/components/ui/Spinner";
 import ScheduleSegmented from "@/components/ui/ScheduleSegmented";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { regenNoticeText, setRegenNotice, useRegenNotice } from "@/hooks/useRegenNotice";
@@ -16,6 +15,7 @@ import { compareNurses } from "@/lib/nurseSort";
 import type { EditableDutyCode, ScheduleIssue, ScheduleRowSort, ScheduleSheetData, ScheduleView } from "@/types/schedule.type";
 import type { ScheduleStatus } from "@/types/scheduleApi.type";
 import ForcedOffBar from "./ForcedOffBar";
+import GenerationOverlay from "./GenerationOverlay";
 import PartialRegenBar from "./PartialRegenBar";
 import ScheduleBottomBar from "./ScheduleBottomBar";
 import StaffingNoticeBar from "./StaffingNoticeBar";
@@ -548,14 +548,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                     onClick={() => generation.start(sheet.yearMonth)}
                     disabled={generation.loading}
                   >
-                    {generation.loading ? (
-                      <>
-                        <Spinner label="만드는 중" />
-                        만드는 중…
-                      </>
-                    ) : (
-                      "자동 생성"
-                    )}
+                    {generation.loading ? "만드는 중…" : "자동 생성"}
                   </ScheduleButton>
                   <ScheduleButton variant="neutral" size="sm" onClick={() => setShowEmptyGuide(false)}>
                     직접 채우기
@@ -607,6 +600,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
           </div>
         </section>
       </div>
+      <GenerationOverlay open={generation.loading} />
       {popover ? (
         <ScheduleCellPopover
           top={popover.top}

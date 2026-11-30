@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import ScheduleButton from "@/components/ui/ScheduleButton";
-import Spinner from "@/components/ui/Spinner";
 
 type Props = {
   title: string;
@@ -11,9 +10,6 @@ type Props = {
   // 있으면 사유 입력칸을 보여 주고 비어 있으면 진행하지 않는다
   reasonLabel?: string;
   busy: boolean;
-  // 진행 중에 확인 버튼 글자 대신 보여 줄 문구. 있으면 스피너와 함께 보이고, 아래에 busyNote도 띄운다
-  busyLabel?: string;
-  busyNote?: string;
   error: string | null;
   onConfirm: (reason: string) => void;
   onClose: () => void;
@@ -27,8 +23,6 @@ export default function ScheduleConfirmDialog({
   confirmLabel,
   reasonLabel,
   busy,
-  busyLabel,
-  busyNote,
   error,
   onConfirm,
   onClose,
@@ -67,11 +61,6 @@ export default function ScheduleConfirmDialog({
             className="w-full resize-none rounded-[14px] bg-surface px-4 py-3 text-[17px] font-medium text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-primary"
           />
         ) : null}
-        {busy && busyNote ? (
-          <p role="status" className="rounded-[14px] bg-primary-soft px-4 py-3 text-[16px] font-medium text-primary">
-            {busyNote}
-          </p>
-        ) : null}
         {error ? (
           <p role="alert" className="text-[16px] font-bold text-danger">
             {error}
@@ -87,14 +76,7 @@ export default function ScheduleConfirmDialog({
             onClick={() => onConfirm(reason.trim())}
             disabled={busy || (needsReason && reason.trim() === "")}
           >
-            {busy && busyLabel ? (
-              <>
-                <Spinner className="size-5" label={busyLabel} />
-                {busyLabel}
-              </>
-            ) : (
-              confirmLabel
-            )}
+            {confirmLabel}
           </ScheduleButton>
         </div>
       </div>
