@@ -440,6 +440,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
         : [],
     [range, gridRows],
   );
+  // 키 입력 처리는 한 번만 붙이므로, 지금 범위를 지우는 함수를 ref로 넘긴다 (지울 범위가 없으면 null).
+  const clearRangeRef = useRef<(() => void) | null>(null);
   function applyRange(duty: EditableDutyCode | null) {
     editor.setDuties(rangeCells, duty);
     setRange(null);
@@ -451,7 +453,15 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
       // 끌었다면 바로 뒤따르는 click(칸의 고르는 창 열기)만 건너뛰도록 한 박자 뒤에 푼다.
       setTimeout(() => (rangeDraggedRef.current = false), 0);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !isTypingTarget(e.target) && setRangeState(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (isTypingTarget(e.target)) return;
+      if (e.key === "Escape") setRangeState(null);
+      // 범위를 고른 채 Backspace·Delete를 누르면 고른 칸을 모두 지운다. 뒤에 다른 창이 떠 있거나 생성 중이면 건드리지 않는다.
+      else if ((e.key === "Backspace" || e.key === "Delete") && !e.ctrlKey && !e.metaKey && !e.altKey && clearRangeRef.current) {
+        e.preventDefault();
+        clearRangeRef.current();
+      }
+    };
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
     window.addEventListener("keydown", onKey);
@@ -472,6 +482,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
     editor.setDuties(clearAllCells, null);
     setClearAllOpen(false);
   }
+  useEffect(() => {
+    clearRangeRef.current = range && rangeCells.length > 0 && !clearAllOpen && !generation.loading ? () => applyRange(null) : null;
+  });
 
   // 표 높이와 영역 높이가 바뀔 때마다(창 크기, 보기 전환, 행 수) 카드 자리를 다시 정한다. ResizeObserver는 붙이자마자 한 번 부른다.
   useEffect(() => {
