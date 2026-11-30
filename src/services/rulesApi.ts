@@ -1,12 +1,10 @@
 import { RULE_FILTER_CHIPS } from "@/constants/rules.constants";
 import { BUILT_IN_RULE_CODES, findRuleTemplate, HIDDEN_RULE_CODES, ruleSentence } from "@/constants/ruleTemplates";
-import { ApiError, apiRequest } from "@/lib/apiClient";
+import { apiRequest } from "@/lib/apiClient";
 import type { HolidayItem, RuleItem, RulesData, RuleStrength } from "@/types/rules.type";
 import type {
   ApiHoliday,
   ApiHolidayPutBody,
-  ApiOffTarget,
-  ApiOffTargetPatchBody,
   ApiRule,
   ApiRuleCreateBody,
   ApiRulePatchBody,
@@ -91,19 +89,4 @@ export async function getHolidayItems(yearMonth: string): Promise<HolidayItem[]>
 // RULE-05
 export async function putHoliday(date: string, body: ApiHolidayPutBody): Promise<ApiHoliday> {
   return apiRequest<ApiHoliday>(`/wards/me/holidays/${date}`, { method: "PUT", body });
-}
-
-// RULE-06. 그 달 근무표가 아직 없으면 null
-export async function getOffTarget(yearMonth: string): Promise<ApiOffTarget | null> {
-  try {
-    return await apiRequest<ApiOffTarget>(`/wards/me/off-targets/${yearMonth}`);
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 404) return null;
-    throw e;
-  }
-}
-
-// RULE-07. targetCount를 null로 보내면 자동값으로 돌아간다
-export async function patchOffTarget(yearMonth: string, body: ApiOffTargetPatchBody): Promise<ApiOffTarget> {
-  return apiRequest<ApiOffTarget>(`/wards/me/off-targets/${yearMonth}`, { method: "PATCH", body });
 }

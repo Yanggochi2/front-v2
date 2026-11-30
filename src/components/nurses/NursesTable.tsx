@@ -1,11 +1,11 @@
 import RnChip from "@/components/ui/RnChip";
 import RnButton from "@/components/ui/RnButton";
 import NurseDeleteButton from "./NurseDeleteButton";
-import { DUTY_ROLE_LABEL, NURSE_ROLE_LABEL, NURSE_STATUS_LABEL, PRECEPTOR_LABEL, STAFF_TYPE_LABEL } from "@/constants/nurses.constants";
+import { DUTY_ROLE_LABEL, GENDER_LABEL, NURSE_ROLE_LABEL, NURSE_STATUS_LABEL, PRECEPTOR_LABEL, STAFF_TYPE_LABEL } from "@/constants/nurses.constants";
 import type { Nurse } from "@/types/nurses.type";
 
 // 권한·듀티 역할은 "역할" 한 칸으로 합치고, 상태는 재직이 아닐 때만 이름 옆에 보인다.
-const HEADERS = ["이름", "역할", "경력", "숙련도", "소속 기간", ""];
+const HEADERS = ["이름", "성별", "역할", "경력", "숙련도", "소속 기간", ""];
 const cell = "h-[72px] whitespace-nowrap pr-3 pl-6 text-left align-middle";
 const text = "text-[18px] font-medium text-ink-sub";
 
@@ -15,7 +15,7 @@ const career = (n: Nurse) =>
 export default function NursesTable({ items }: { items: Nurse[] }) {
   return (
     <div className="w-full overflow-x-auto rounded-[20px] border border-line bg-white shadow-card">
-      <table className="w-full min-w-[960px] border-collapse">
+      <table className="w-full min-w-[1040px] border-collapse">
         <thead>
           <tr className="border-b border-line bg-canvas">
             {HEADERS.map((h, i) => (
@@ -47,6 +47,7 @@ export default function NursesTable({ items }: { items: Nurse[] }) {
                     ) : null}
                   </span>
                 </th>
+                <td className={`${cell} w-[80px] ${text}`}>{n.gender ? GENDER_LABEL[n.gender] : "-"}</td>
                 <td className={`${cell} w-[280px]`}>
                   <span className="flex items-center gap-2">
                     {n.role === "HEAD_NURSE" ? <RnChip tone="brand">{NURSE_ROLE_LABEL.HEAD_NURSE}</RnChip> : null}
