@@ -15,6 +15,7 @@ import { compareNurses } from "@/lib/nurseSort";
 import type { EditableDutyCode, ScheduleIssue, ScheduleRowSort, ScheduleSheetData, ScheduleView } from "@/types/schedule.type";
 import type { ScheduleStatus } from "@/types/scheduleApi.type";
 import ForcedOffBar from "./ForcedOffBar";
+import GenerationOverlay from "./GenerationOverlay";
 import PartialRegenBar from "./PartialRegenBar";
 import ScheduleBottomBar from "./ScheduleBottomBar";
 import StaffingNoticeBar from "./StaffingNoticeBar";
@@ -734,6 +735,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
           onPick={pick}
         />
       ) : null}
+      <GenerationOverlay open={generation.loading} />
     </>
   );
 }

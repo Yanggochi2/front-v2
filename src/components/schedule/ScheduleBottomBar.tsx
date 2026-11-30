@@ -9,6 +9,7 @@ import { useSubmit } from "@/hooks/useSubmit";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
 import type { ScheduleStatus } from "@/types/scheduleApi.type";
 import GenerateOffTarget from "./GenerateOffTarget";
+import GenerationOverlay from "./GenerationOverlay";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 
 type DialogKind = "confirm" | "cancel" | "generate" | "blocked";
@@ -132,6 +133,7 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
           ) : null}
         </ScheduleConfirmDialog>
       ) : null}
+      <GenerationOverlay open={generation.loading} />
       {dialog?.kind === "generate" ? (
         <ScheduleConfirmDialog
           title="자동 생성할까요?"
