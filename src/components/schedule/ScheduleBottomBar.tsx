@@ -8,7 +8,6 @@ import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { useSubmit } from "@/hooks/useSubmit";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
 import type { ScheduleStatus } from "@/types/scheduleApi.type";
-import GenerateOffTarget from "./GenerateOffTarget";
 import GenerationOverlay from "./GenerationOverlay";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import StaffingShortageDialog from "./StaffingShortageDialog";
@@ -161,7 +160,6 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
           onClose={() => setDialog(null)}
         >
           <ScheduleToggle checked={keepEntered} onChange={setKeepEntered} label="넣어 둔 근무는 그대로 두기 (종이 달력 오프 등)" />
-          <GenerateOffTarget yearMonth={yearMonth} />
         </ScheduleConfirmDialog>
       ) : null}
       {dialog?.kind === "cancel" ? (
