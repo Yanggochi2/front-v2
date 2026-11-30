@@ -20,6 +20,8 @@ export type ScheduleCell = {
   flag?: "violation";
   violations?: string[]; // 이 칸에 걸린 하드 위반 메시지
   editable?: boolean; // 없으면 편집 가능
+  // 근무표는 고칠 수 있는데 이 칸만 잠긴 이유 (소속 기간 밖). 있으면 칸을 빗금으로 칠하고 이 문구를 안내한다
+  lockedNote?: string;
   charge?: boolean; // 그날 그 근무의 차지 간호사
 };
 

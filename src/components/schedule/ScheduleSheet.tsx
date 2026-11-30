@@ -709,6 +709,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                 canManage={editable}
                 hasToday={sheet.days.some((d) => d.isToday)}
                 hasCarry={isMonth && rows.some((r) => (r.offCarry ?? 0) > 0)}
+                hasLocked={rows.some((r) => r.cells.some((c) => c.lockedNote))}
               />
             </div>
           </div>
