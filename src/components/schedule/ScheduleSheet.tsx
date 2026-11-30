@@ -89,6 +89,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
   const [pickMode, setPickMode] = useState<PickMode | null>(null);
   // 끌어서 고르는 중이면 그 방향(고르기/풀기). 마우스를 떼면 null
   const dragRef = useRef<"add" | "remove" | null>(null);
+  // 끌기를 시작한 칸과, 끌기 전에 골라 둔 칸. 끄는 동안 시작 칸~지금 칸의 사각형을 이 위에 더하거나 뺀다
+  const pickAnchorRef = useRef<CellPos | null>(null);
+  const pickBaseRef = useRef<Map<string, CellPos>>(new Map());
   // 방금 마우스로 누른 칸은 pointerdown에서 이미 처리했으니 뒤따르는 click을 건너뛴다 (키보드로 누르면 click만 온다)
   const pointerPickedRef = useRef(false);
   const [picked, setPicked] = useState<Map<string, CellPos>>(new Map());
@@ -248,24 +251,51 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
     });
   }
 
-  // 칸에서 마우스를 누르면 그 칸을 뒤집고, 누른 채 지나가는 칸을 같은 방향으로 맞춘다 (11/16 미팅 "드래그 선택").
+  // 시작 칸과 끝 칸을 모서리로 하는 사각형 안의 칸 (사선으로 끌어도 빠짐없이). 화면에 보이는 줄 순서 기준.
+  function rectCells(a: CellPos, b: CellPos): CellPos[] {
+    const order = gridRows.map((g) => g.index);
+    const ia = order.indexOf(a.row);
+    const ib = order.indexOf(b.row);
+    if (ia < 0 || ib < 0) return [];
+    const out: CellPos[] = [];
+    for (let i = Math.min(ia, ib); i <= Math.max(ia, ib); i++) {
+      for (let c = Math.min(a.col, b.col); c <= Math.max(a.col, b.col); c++) out.push({ row: order[i], col: c });
+    }
+    return out;
+  }
+
+  // 칸에서 마우스를 누르면 그 칸을 뒤집고, 누른 채 끌면 시작 칸~지금 칸의 사각형을 같은 방향으로 맞춘다
+  // (11/16 미팅 "드래그 선택", 11/30 미팅 "사선 방향 사각형"). 끌기 전에 골라 둔 칸은 그대로 둔다.
   function handleCellPointer(row: number, col: number, phase: "down" | "enter") {
     if (!pickMode) return;
     if (phase === "down") {
       pointerPickedRef.current = true;
+      pickAnchorRef.current = { row, col };
+      pickBaseRef.current = new Map(picked);
       // 고를 수 없는 칸(이미 OFF 등)에서 끌기 시작해도 지나가는 칸은 고른다
       const on = !canPick(row, col) || !picked.has(`${row}:${col}`);
       dragRef.current = on ? "add" : "remove";
       setPick(row, col, on);
-    } else if (dragRef.current) {
-      setPick(row, col, dragRef.current === "add");
+      return;
     }
+    const anchor = pickAnchorRef.current;
+    if (!anchor || !dragRef.current) return;
+    const next = new Map(pickBaseRef.current);
+    for (const c of rectCells(anchor, { row, col })) {
+      if (!canPick(c.row, c.col)) continue;
+      if (dragRef.current === "add") next.set(`${c.row}:${c.col}`, c);
+      else next.delete(`${c.row}:${c.col}`);
+    }
+    setForceNotice(null);
+    generation.setError(null);
+    setPicked(next);
   }
 
   useEffect(() => {
     if (!pickMode) return;
     const onUp = () => {
       dragRef.current = null;
+      pickAnchorRef.current = null;
       // 같은 칸에서 뗐으면 바로 뒤에 click이 온다. 그 click까지만 건너뛰도록 한 박자 뒤에 푼다.
       setTimeout(() => (pointerPickedRef.current = false), 0);
     };
