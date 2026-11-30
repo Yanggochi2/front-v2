@@ -145,7 +145,8 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
           setDialog(null);
         }}
       />
-      {dialog?.kind === "generate" && !generation.shortage ? (
+      {/* 생성 중에는 로딩 오버레이만 보이게 확인 창을 숨긴다. 끝나고 오류가 나면 다시 나타나 오류를 보여 준다 */}
+      {dialog?.kind === "generate" && !generation.shortage && !generation.loading ? (
         <ScheduleConfirmDialog
           title="자동 생성할까요?"
           description={

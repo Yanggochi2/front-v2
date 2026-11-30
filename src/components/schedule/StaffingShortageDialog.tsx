@@ -14,7 +14,8 @@ type Props = {
 // 인원이 모자라 자동 생성이 막혔을 때의 경고 (11/23 미팅, 백엔드 #114 STAFFING_SHORTAGE).
 // 필요 인원을 몰래 낮추지 않고 모자란 인원을 알린 뒤, 수간호사가 고르면 그대로 만든다.
 export default function StaffingShortageDialog({ shortage, busy, error, onAllow, onClose }: Props) {
-  if (!shortage) return null;
+  // "그래도 만들기"를 눌러 다시 만드는 동안(busy)은 로딩 오버레이만 보이게 이 창을 숨긴다. 실패하면 다시 나타난다.
+  if (!shortage || busy) return null;
   return (
     <ScheduleConfirmDialog
       title="이 인원으로는 근무가 돌아가지 않아요"
