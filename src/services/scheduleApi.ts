@@ -339,7 +339,7 @@ export function exportScheduleXlsx(scheduleId: string): Promise<Blob> {
   return apiRequestBlob(`${SCHEDULES}/${scheduleId}/export.xlsx`);
 }
 
-// SCH-10. 엑셀 파일(첫 열 이름, 머리글에 날짜 1~31)을 읽어 미리보기를 만든다. 근무표는 아직 바뀌지 않는다.
+// SCH-10. 엑셀 파일(머리글 줄에 이름·사원명 등의 이름 열과 날짜 1~31)을 읽어 미리보기를 만든다. 근무표는 아직 바뀌지 않는다.
 // 422 INVALID_EXCEL_FORMAT, 413 FILE_TOO_LARGE는 ApiError로 던진다.
 export function createImportPreview(scheduleId: string, file: File): Promise<ApiImportPreview> {
   const formData = new FormData();
