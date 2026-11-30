@@ -5,6 +5,8 @@ export type ApiDutyRole = "CHARGE" | "NEW" | "GENERAL" | "NIGHT_ONLY";
 export type ApiNurseStatus = "ACTIVE" | "PREGNANT" | "ON_LEAVE" | "RETIRED";
 // 직종 (11/13 계약). 권한(role)과 따로다. 간호조무사는 간호사 D/E/N 최소 인원에 들어가지 않는다.
 export type ApiStaffType = "NURSE" | "NURSING_ASSISTANT";
+// 성별 (11/30 미팅, 백엔드 #117). 월 OFF 목표(주말·공휴일 + 1)의 +1은 여성만 받는다. 보내지 않으면 서버가 FEMALE로 둔다
+export type ApiGender = "FEMALE" | "MALE";
 
 // TODO: 백엔드 확정 후 결정 — id 타입, 역할별로 어떤 필드가 빠지는지
 export type ApiNurse = {
@@ -12,6 +14,7 @@ export type ApiNurse = {
   name: string;
   role: ApiNurseRole;
   staffType?: ApiStaffType;
+  gender?: ApiGender;
   dutyRole?: ApiDutyRole;
   status?: ApiNurseStatus | null;
   joinedYear?: number | null; // 입사 연도. 입사일 원본은 백엔드만 가진다
@@ -33,6 +36,7 @@ export type NurseCreate = {
   name: string;
   /** 간호조무사는 dutyRole GENERAL·프리셉터 아님만 된다 (아니면 422 INVALID_STAFF_ROLE) */
   staffType: ApiStaffType;
+  gender: ApiGender;
   dutyRole: ApiDutyRole;
   status: ApiNurseStatus;
   joinedYear: number; // 1900 ~ 올해. 같은 이름·입사 연도의 재직자가 있으면 409 NURSE_ALREADY_EXISTS

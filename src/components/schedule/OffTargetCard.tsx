@@ -57,8 +57,14 @@ export default function OffTargetCard({ yearMonth, initial, locked, carry }: Pro
     <div className="flex w-full flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p className="text-[18px] font-bold text-ink">일반 간호사 OFF</p>
+        {/* 서버는 남성 간호사의 목표를 1 빼서 쓴다 (보건휴가 +1은 여성만, 백엔드 #117) */}
         <p className="text-[18px] font-medium text-ink-sub">
-          <b className="text-[22px] font-bold text-ink">{target.targetCount}</b>일
+          여성 <b className="text-[22px] font-bold text-ink">{target.targetCount}</b>일
+          {target.targetCount > 0 ? (
+            <>
+              {" · "}남성 <b className="text-[22px] font-bold text-ink">{target.targetCount - 1}</b>일
+            </>
+          ) : null}
         </p>
         <span className="text-[16px] font-medium text-ink-mute">
           {target.source === "AUTO"
