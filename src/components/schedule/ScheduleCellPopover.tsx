@@ -12,7 +12,7 @@ type Props = {
 };
 
 // 화면 좌표(fixed)로 놓아 시트 스크롤 영역에 잘리지 않게 한다.
-// D·E·N·O 키로 고르는 것, Delete·Backspace로 지우는 것은 ScheduleSheet에서 받는다.
+// D·E·N·O 키로 고르는 것, Delete로 지우는 것은 ScheduleSheet에서 받는다.
 export default function ScheduleCellPopover({ top, left, above, title, current, problems, onPick }: Props) {
   return (
     <div

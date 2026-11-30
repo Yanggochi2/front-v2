@@ -152,7 +152,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return closePopover();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const code = e.code === "Delete" || e.code === "Backspace" ? null : KEY_DUTY[e.code];
+      const code = e.code === "Delete" ? null : KEY_DUTY[e.code];
       if (code === undefined) return;
       e.preventDefault();
       pickRef.current(code);
