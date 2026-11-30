@@ -69,8 +69,8 @@ export default function NurseProfileFields({ draft, onChange, newNurses, errors 
           className={inputCls(errors.name)}
         />
       </Field>
-      {/* 11/30 할일 5번. 백엔드에 필드가 생기기 전까지는 화면에서만 고르고 저장되지 않는다 */}
-      <Field label="성별" hint="준비 중이라 아직 저장되지 않아요">
+      {/* 11/30 미팅. 월 OFF 목표의 +1(보건휴가)은 여성만 받는다 (백엔드 #117) */}
+      <Field label="성별" hint="여성 간호사는 월 OFF가 하루 더 많아요 (보건휴가)" error={errors.gender}>
         <div className="flex flex-wrap gap-2">
           {GENDERS.map((g) => (
             <RnOptionButton key={g} selected={draft.gender === g} onClick={() => onChange({ gender: g })}>

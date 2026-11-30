@@ -13,6 +13,7 @@ import NurseRegisteredDialog from "./NurseRegisteredDialog";
 // 입력값 → 오류를 보여 주는 칸 (총 경력은 년·개월이 한 칸)
 const FIELD_OF: Partial<Record<keyof NurseDraft, NurseDraftField>> = {
   name: "name",
+  gender: "gender",
   hireYear: "hireYear",
   careerYears: "career",
   careerMonths: "career",

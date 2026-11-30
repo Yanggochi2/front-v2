@@ -82,6 +82,8 @@ export function validateNurseDraft(d: NurseDraft, initial?: NurseDraft): NurseDr
   const thisYear = Number(todayKst().yearMonth.slice(0, 4));
   if (!d.name.trim()) errors.name = "이름을 입력해 주세요.";
   else if (d.name.trim().length > NAME_MAX_LENGTH) errors.name = `이름은 ${NAME_MAX_LENGTH}자까지 쓸 수 있어요.`;
+  // 서버는 빠지면 여성으로 두지만, 남성 간호사의 OFF가 하루 많아지지 않게 등록할 때 꼭 고르게 한다 (11/30 미팅)
+  if (!d.gender) errors.gender = "성별을 골라 주세요.";
   if (!d.hireYear.trim()) errors.hireYear = "입사 연도를 입력해 주세요.";
   else if (!validYear(d.hireYear, thisYear))
     errors.hireYear = `입사 연도는 ${MIN_JOINED_YEAR}년부터 ${thisYear}년까지 넣을 수 있어요.`;
@@ -111,6 +113,7 @@ function monthsLabel(total: number): string {
 // 서버가 칸 단위로 거절했을 때(400 VALIDATION_ERROR fieldErrors) 화면의 칸으로 옮긴다. 옮기지 못한 것은 빈 객체.
 const SERVER_FIELD: Record<string, NurseDraftField> = {
   name: "name",
+  gender: "gender",
   joinedYear: "hireYear",
   careerMonths: "career",
   skillLevel: "skill",
@@ -144,12 +147,12 @@ export function emptyNurseDraft(name = ""): NurseDraft {
 }
 
 // 권한(role)은 담지 않는다. 새로 등록하는 간호사는 항상 일반 간호사다.
-// 성별(d.gender)은 아직 담지 않는다. 백엔드 본문이 모르는 필드를 400으로 막으므로(extra="forbid"),
-// 백엔드에 gender가 생기면 NurseCreate에 gender를 더하고 여기서 보낸다.
+// 성별은 validateNurseDraft가 고르게 한다. 고르지 않은 채 오면 서버 기본값(FEMALE)과 같게 보낸다
 export function toNurseCreate(d: NurseDraft): NurseCreate {
   return {
     name: d.name.trim(),
     staffType: d.staffType,
+    gender: d.gender ?? "FEMALE",
     dutyRole: d.dutyRole,
     status: d.status,
     joinedYear: Number(d.hireYear),

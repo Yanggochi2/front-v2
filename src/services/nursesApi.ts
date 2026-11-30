@@ -27,6 +27,7 @@ export function mapNurse(n: ApiNurse): Nurse {
     name: n.name,
     role: n.role,
     staffType: n.staffType,
+    gender: n.gender,
     dutyRole: n.dutyRole as DutyRole | undefined,
     isPreceptor: n.isPreceptor,
     status: (n.status ?? undefined) as NurseStatus | undefined,
