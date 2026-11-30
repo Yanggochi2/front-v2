@@ -22,6 +22,7 @@ import StaffingNoticeBar from "./StaffingNoticeBar";
 import ScheduleCellPopover from "./ScheduleCellPopover";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
+import ScheduleHeadcount from "./ScheduleHeadcount";
 import RangeBar from "./RangeBar";
 import ScheduleImportButton from "./ScheduleImportButton";
 import ScheduleIssues from "./ScheduleIssues";
@@ -528,6 +529,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
             <span className="print:hidden">
               <ScheduleChip tone={STATUS_CHIP[api.status].tone}>{STATUS_CHIP[api.status].label}</ScheduleChip>
             </span>
+            <ScheduleHeadcount rows={rows} />
             <span aria-hidden className="h-7 w-px bg-line print:hidden" />
             <div className="flex items-center gap-2 print:hidden">
               <ScheduleSegmented

@@ -133,6 +133,7 @@ function toSheet(
       role: n.role,
       dutyRole: n.dutyRole,
       careerMonths: n.careerMonths ?? undefined,
+      staffType: n.staffType,
       offTarget: stats.get(n.id)?.offTarget ?? undefined,
       offCarry: stats.get(n.id)?.offCarry || undefined,
       cells: dates.map((d) => {
