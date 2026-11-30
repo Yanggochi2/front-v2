@@ -56,7 +56,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   return (
     <div className="flex flex-col gap-8 px-12 pt-12 pb-10">
       <SchedulePageHeader title="근무표" subtitle={data.periodLabel} />
-      {data.kind === "no-nurses" ? <ScheduleEmptyState /> : <ScheduleNotCreated yearMonth={data.yearMonth} />}
+      {data.kind === "no-nurses" ? <ScheduleEmptyState /> : <ScheduleNotCreated yearMonth={data.yearMonth} unconfirmedPrevious={data.unconfirmedPrevious} />}
     </div>
   );
 }

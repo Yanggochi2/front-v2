@@ -1,5 +1,5 @@
 import { ApiError, apiRequest, apiRequestBlob, apiRequestList } from "@/lib/apiClient";
-import { monthDates, resolvePeriod, todayKst, weekCountOf } from "@/lib/schedulePeriod";
+import { monthDates, resolvePeriod, shiftMonth, todayKst, weekCountOf } from "@/lib/schedulePeriod";
 import type {
   ApiCellBulkPatch,
   ApiCellBulkPatchResult,
@@ -195,6 +195,18 @@ export function sheetTitle(view: "week" | "month", yearMonth: string, week: numb
 // ---- 조회 ----
 
 // view는 주/월 보기 전환 값이다. 로그인한 수간호사 화면만 있다 (10/26 계약).
+// 지난달 근무표가 확정 전이면 그 달. 지난달에 못 쓴 OFF가 확정할 때 이월되므로, 확정 전에는 다음 달을 만들 수 없다
+// (409 PREVIOUS_MONTH_NOT_CONFIRMED). 미리 알려 주려고 볼 뿐이라, 지난달이 없거나 불러오지 못하면 null (서버가 다시 막는다)
+async function unconfirmedPreviousMonth(yearMonth: string): Promise<string | null> {
+  const previous = shiftMonth(yearMonth, -1);
+  try {
+    const s = await getScheduleByYearMonth(previous);
+    return s.status === "DRAFT" || s.status === "GENERATING" ? previous : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getSchedulePage(params: SchedulePageParams = {}): Promise<SchedulePageData> {
   const { yearMonth, week } = resolvePeriod(params.ym, params.week);
   const periodLabel = `${yearMonth.slice(0, 4)}년 ${Number(yearMonth.slice(5))}월`;
@@ -203,7 +215,9 @@ export async function getSchedulePage(params: SchedulePageParams = {}): Promise<
     schedule = await getScheduleByYearMonth(yearMonth);
   } catch (e) {
     // 그 달 근무표를 아직 만들지 않았으면 404
-    if (e instanceof ApiError && e.status === 404) return { kind: "no-schedule", periodLabel, yearMonth };
+    if (e instanceof ApiError && e.status === 404) {
+      return { kind: "no-schedule", periodLabel, yearMonth, unconfirmedPrevious: await unconfirmedPreviousMonth(yearMonth) };
+    }
     throw e;
   }
   if (schedule.nurses.length === 0) return { kind: "no-nurses", periodLabel };
