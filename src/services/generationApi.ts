@@ -1,4 +1,4 @@
-import { GENERATE_MAX_SECONDS, GENERATION_STAGES } from "@/constants/schedule.constants";
+import { GENERATE_MAX_SECONDS, GENERATION_POLL_MS, GENERATION_STAGES } from "@/constants/schedule.constants";
 import { ApiError, apiRequest } from "@/lib/apiClient";
 import type { GenerationFailure, GenerationProgress, GenerationStep } from "@/types/schedule.type";
 import type {
@@ -27,6 +27,29 @@ export function startGeneration(scheduleId: string, body: ApiGenerationStart, id
 // GEN-02
 export function getGenerationJob(jobId: string) {
   return apiRequest<ApiGenerationJob>(`${GENERATIONS}/${jobId}`);
+}
+
+// 백엔드는 생성을 백그라운드로 돌려서 시작 응답이 QUEUED/RUNNING으로 바로 온다.
+// 호출한 화면의 로딩(스피너)이 끝날 때까지 이어지도록, 작업이 끝날 때까지 기다렸다가 끝난 작업을 돌려준다.
+// 서버가 정한 시간 제한(GENERATE_MAX_SECONDS)보다 한참 걸리면 기다리지 않고 진행 중인 작업을 그대로 돌려준다 (호출한 쪽이 진행 화면으로 보낸다).
+// 잠깐 연결이 끊겨도 다음 주기에 다시 확인하고, 연달아 실패하면 오류를 던진다.
+const WAIT_GRACE_SECONDS = 60;
+const MAX_POLL_FAILURES = 5;
+export async function waitForGeneration(job: ApiGenerationJob): Promise<ApiGenerationJob> {
+  const deadline = Date.now() + (GENERATE_MAX_SECONDS + WAIT_GRACE_SECONDS) * 1000;
+  let current = job;
+  let failures = 0;
+  while (current.status === "QUEUED" || current.status === "RUNNING") {
+    if (Date.now() > deadline) return current;
+    await new Promise((resolve) => setTimeout(resolve, GENERATION_POLL_MS));
+    try {
+      current = await getGenerationJob(job.id);
+      failures = 0;
+    } catch (e) {
+      if (++failures >= MAX_POLL_FAILURES) throw e;
+    }
+  }
+  return current;
 }
 
 // GEN-03. applyBestResult에 따라 GenerationJob 또는 Schedule이 온다 (명세에 구분 필드 없음).
@@ -123,7 +146,9 @@ export async function startGenerationForCells(
   const fixedCells = enteredCells(schedule).filter((c) => !picked.has(`${c.nurseId}|${c.date}`));
   const before = new Map(schedule.cells.map((c) => [`${c.nurseId}|${c.date}`, c.dutyCode]));
   // 골라서 다시 짜기도 같은 API라 인원이 모자란 달에는 allowShortage가 필요하다
-  const job = await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage }, idempotencyKey);
+  const job = await waitForGeneration(
+    await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage }, idempotencyKey),
+  );
   if (job.status !== "SUCCEEDED") return { job, changed: null };
   try {
     const after = await getScheduleById(schedule.id);

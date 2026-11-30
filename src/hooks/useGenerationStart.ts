@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/apiClient";
 import { setRegenNotice } from "@/hooks/useRegenNotice";
 import { setStaffingNotice } from "@/hooks/useStaffingNotice";
 import { useSubmit } from "@/hooks/useSubmit";
-import { settleGeneration, startGenerationForCells, startGenerationForMonth } from "@/services/generationApi";
+import { settleGeneration, startGenerationForCells, startGenerationForMonth, waitForGeneration } from "@/services/generationApi";
 import type { ApiFixedCell, ApiGenerationJob, ApiStaffingShortageDetails } from "@/types/scheduleApi.type";
 
 // 인원이 모자라 서버가 생성을 막았을 때(422 STAFFING_SHORTAGE) 보여 줄 경고 (11/23 미팅, 백엔드 #114).
@@ -58,7 +58,8 @@ export function useGenerationStart() {
         setPending({ yearMonth, begin, staffingNotice });
         return;
       }
-      const next = await settleGeneration(job, yearMonth);
+      // 끝날 때까지 여기서 기다린다. 그동안 loading이 이어져 로딩 오버레이가 계속 보인다 (진행 화면으로 옮기지 않는다)
+      const next = await settleGeneration(await waitForGeneration(job), yearMonth);
       if (staffingNotice && next.version !== null) setStaffingNotice({ scheduleId: job.scheduleId, version: next.version });
       href = next.href;
     });
