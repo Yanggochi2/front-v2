@@ -95,7 +95,13 @@ export type ScheduleBrush = { code: EditableDutyCode; label: string };
 export type SchedulePageData =
   | { kind: "sheet"; sheet: ScheduleSheetData }
   | { kind: "no-nurses"; periodLabel: string }
-  | { kind: "no-schedule"; periodLabel: string; yearMonth: string };
+  | {
+      kind: "no-schedule";
+      periodLabel: string;
+      yearMonth: string;
+      /** 지난달 근무표가 있는데 확정 전이면 그 달(YYYY-MM). 지난달을 확정해야 이 달을 만들 수 있다 (백엔드 #117) */
+      unconfirmedPrevious: string | null;
+    };
 
 export type SchedulePageParams = {
   view?: string;

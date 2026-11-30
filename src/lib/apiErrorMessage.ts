@@ -35,6 +35,12 @@ export function toErrorMessage(error: unknown, fallback = "요청에 실패했�
   if (error instanceof ApiError) {
     // 인원 부족은 서버가 "간호사 약 N명이 더 필요합니다"처럼 구체적으로 알려 준다. 규칙을 낮추는 대신 그대로 보여 준다
     if (error.code === "STAFFING_SHORTAGE") return `이 인원으로는 근무가 돌아가지 않습니다. ${error.message}`;
+    // 지난달을 확정해야 남은 OFF가 이월돼서, 확정 전에는 다음 달을 만들거나 자동 생성할 수 없다 (백엔드 #117)
+    if (error.code === "PREVIOUS_MONTH_NOT_CONFIRMED") {
+      const ym = error.details?.yearMonth;
+      const month = typeof ym === "string" && /^\d{4}-\d{2}$/.test(ym) ? `${Number(ym.slice(5))}월` : "지난달";
+      return `${month} 근무표를 먼저 확정해 주세요. 확정해야 ${month}에 못 쓴 OFF가 다음 달로 넘어가요.`;
+    }
     const first = error.fieldErrors?.[0];
     return MESSAGES[error.code] ?? first?.reason ?? fallback;
   }
