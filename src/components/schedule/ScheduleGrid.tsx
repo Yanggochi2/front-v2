@@ -43,12 +43,9 @@ const COVERAGE_ROW_PX = { month: 26, week: 40 } as const;
 // 창 높이가 820px 이하(1366×768 노트북 등)인 월간은 28명이 한 화면에 들어오도록 행·글자를 한 단계 줄인다 (SHORT 클래스들)
 const COVERAGE_ROW_H = { month: "h-[26px] [@media(max-height:820px)]:h-[22px]", week: "h-10" } as const;
 
-// 하단 인원 행. 세로 스크롤에도 보이도록 아래에서부터 쌓아 고정한다 (bottom = 아래 행 높이의 합).
-const COVERAGE_ROWS: { duty: CoverageDuty; bottom: Record<ScheduleView, string> }[] = [
-  { duty: "D", bottom: { month: "bottom-[52px] [@media(max-height:820px)]:bottom-[44px]", week: "bottom-20" } },
-  { duty: "E", bottom: { month: "bottom-[26px] [@media(max-height:820px)]:bottom-[22px]", week: "bottom-10" } },
-  { duty: "N", bottom: { month: "bottom-0", week: "bottom-0" } },
-];
+// 하단 인원 행. 표의 맨 아래(마지막 간호사 줄 바로 뒤)에 일반 줄로 둔다.
+// 아래에 고정(sticky bottom)하면 표가 창보다 길 때 캡처 등에서 표 중간에 떠 보여서 고정하지 않는다.
+const COVERAGE_DUTIES: CoverageDuty[] = ["D", "E", "N"];
 
 // 숙련 그룹이 시작되는 행에 그룹 이름과 굵은 윗선을 단다.
 // 표가 영역 높이에 맞춰 행을 늘리므로 구분용 행을 따로 넣지 않는다.
@@ -87,7 +84,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
   // 월간: 이름 옆에는 남은 OFF(목표가 있을 때만), 맨 오른쪽 고정 열에는 그 달 총 OFF 수
   const remainingBeside = isMonth && showRemaining;
   const focusing = !!focusRows && focusRows.size > 0;
-  const tableMaxPx = HEAD_PX + (coverage ? COVERAGE_ROWS.length * COVERAGE_ROW_PX[view] : 0) + rows.length * MAX_ROW_PX[view];
+  const tableMaxPx = HEAD_PX + (coverage ? COVERAGE_DUTIES.length * COVERAGE_ROW_PX[view] : 0) + rows.length * MAX_ROW_PX[view];
 
   return (
     <div onScroll={onScroll} className="absolute inset-0 overflow-auto rounded-[16px] border border-line print:static print:overflow-visible print:rounded-none">
@@ -290,8 +287,8 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
         </tbody>
         {coverage ? (
           <tfoot>
-            {COVERAGE_ROWS.map(({ duty, bottom }) => {
-              const rowCls = `${COVERAGE_ROW_H[view]} ${bottom[view]} ${duty === "D" ? "border-t-2 border-t-grid" : ""}`;
+            {COVERAGE_DUTIES.map((duty) => {
+              const rowCls = `${COVERAGE_ROW_H[view]} ${duty === "D" ? "border-t-2 border-t-grid" : ""}`;
               return (
                 <tr key={duty}>
                   <th
@@ -310,7 +307,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                       <td
                         key={days[i].date}
                         title={count ? `${duty} ${count.actual}명 / 필요 ${count.required}명` : undefined}
-                        className={`sticky z-10 border-r border-b border-line text-center transition-colors ${rowCls} ${
+                        className={`border-r border-b border-line text-center transition-colors ${rowCls} ${
                           spotCol === i ? "bg-danger-soft" : days[i].isToday ? "bg-primary-soft" : "bg-white"
                         }`}
                       >
