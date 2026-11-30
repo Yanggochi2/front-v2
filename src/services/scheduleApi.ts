@@ -110,6 +110,14 @@ export function toIssues(violations: ApiViolation[]): ScheduleIssue[] {
     .map((v) => ({ id: v.id, nurseKey: v.nurseId, date: v.date, message: v.message }));
 }
 
+// 고칠 수 있는 근무표에서 이 칸만 잠긴 이유. 소속 기간 밖이라 근무를 넣을 수 없다 (11/30 미팅: 수정 안 되는 칸이 빈칸처럼 보였다)
+function lockedNote(date: string, start?: string | null, end?: string | null): string {
+  const md = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`;
+  if (start && date < start) return `소속 시작일(${md(start)}) 전이라 근무를 넣을 수 없어요. 간호사 명단에서 소속 시작일을 바꿀 수 있어요`;
+  if (end && date > end) return `소속 종료일(${md(end)}) 뒤라 근무를 넣을 수 없어요`;
+  return "소속 기간이 아니라 근무를 넣을 수 없어요";
+}
+
 function toSheet(
   schedule: ApiSchedule,
   violations: ApiViolation[],
@@ -139,9 +147,11 @@ function toSheet(
       cells: dates.map((d) => {
         const c = cellMap.get(`${n.id}|${d}`);
         // 칸이 없으면 소속 기간 밖으로 보고 편집 불가로 둔다 (추측).
+        const editable = c ? c.editable : false;
         return {
           duty: c?.dutyCode ?? null,
-          editable: c ? c.editable : false,
+          editable,
+          lockedNote: schedule.status === "DRAFT" && !editable ? lockedNote(d, n.affiliationStart, n.affiliationEnd) : undefined,
           charge: c?.isCharge || undefined,
         };
       }),

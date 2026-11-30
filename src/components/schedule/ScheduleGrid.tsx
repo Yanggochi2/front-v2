@@ -191,7 +191,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                   return (
                     <td
                       key={col}
-                      title={cell.violations?.join("\n")}
+                      title={cell.lockedNote ?? cell.violations?.join("\n")}
                       className={`relative border-r border-b border-line transition-colors ${tile.pad} ${rowH} ${groupTop} ${
                         spotCol === col
                           ? "bg-danger-soft"
@@ -227,14 +227,17 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                           painting || picked ? "enabled:cursor-crosshair" : "enabled:cursor-pointer"
                         } ${tile.radius}`}
                       >
-                        {/* 빈 칸(미배정)은 고칠 수 있을 때만 점선 타일로 보여 준다. 소속 기간 밖처럼 못 고치는 칸은 비워 둔다. */}
+                        {/* 빈 칸(미배정)은 고칠 수 있을 때만 점선 타일로 보여 준다.
+                            소속 기간 밖이라 잠긴 칸(lockedNote)은 빗금으로 칠해 빈칸과 구분한다. 확정 등으로 전체가 잠긴 근무표에서는 칠하지 않는다. */}
                         <span
                           className={`relative flex h-full items-center justify-center gap-1.5 leading-none transition-[filter,background-color,border-color] duration-100 ${dim ? "opacity-35 print:opacity-100" : ""} ${tile.shape} ${tile.radius} ${labelSize} ${
                             style
                               ? `${style.cell} ${style.ring} ${editable ? "group-hover/cell:brightness-95" : ""}`
                               : editable
                                 ? "border border-dashed border-grid text-ink group-hover/cell:border-primary group-hover/cell:bg-primary-soft"
-                                : "text-ink"
+                                : cell.lockedNote
+                                  ? "bg-[repeating-linear-gradient(135deg,var(--color-grid)_0_1.5px,transparent_1.5px_6px)] text-ink print:bg-none"
+                                  : "text-ink"
                           }`}
                         >
                           {label}

@@ -18,6 +18,9 @@ export type ApiScheduleNurse = {
   isPreceptor?: boolean;
   // 직종 (11/13 계약). 근무표 화면의 인원 수를 직종별로 나눠 보여 줄 때 쓴다
   staffType?: ApiStaffType;
+  // 소속 기간 (YYYY-MM-DD). 이 기간 밖 칸은 editable=false로 온다. 잠긴 칸에 언제부터인지 알려 줄 때 쓴다
+  affiliationStart?: string | null;
+  affiliationEnd?: string | null;
   [key: string]: unknown;
 };
 
