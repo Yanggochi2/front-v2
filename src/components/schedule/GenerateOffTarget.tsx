@@ -3,7 +3,7 @@
 import { useOffTargetInfo } from "@/hooks/useOffTargetInfo";
 import OffTargetCard from "./OffTargetCard";
 
-// 자동 생성 창 안의 OFF 목표. 생성 전에 그 달 OFF 목표를 확인하고 고칠 수 있다 (예전 자동 생성 시작 화면에서 옮김).
+// 자동 생성 창 안의 OFF 목표. 생성 전에 그 달 OFF 개수(자동 계산)를 확인한다. 직접 고치는 칸은 없앴다 (11/30 할일 5번).
 export default function GenerateOffTarget({ yearMonth }: { yearMonth: string }) {
   const info = useOffTargetInfo(yearMonth);
 

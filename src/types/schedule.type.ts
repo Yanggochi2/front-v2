@@ -1,4 +1,4 @@
-import type { DutyRole, NurseRole } from "./nurses.type";
+import type { DutyRole, NurseRole, StaffType } from "./nurses.type";
 import type { ScheduleStatus } from "./scheduleApi.type";
 
 // 근무표 화면 타입. 응답 필드는 백엔드 확정 후 결정 (TODO)
@@ -46,6 +46,7 @@ export type ScheduleRow = {
   role?: NurseRole; // 정렬용(수간호사 먼저). 받은 것만
   dutyRole?: DutyRole; // 정렬용. 받은 것만
   careerMonths?: number; // 정렬용 총경력(개월). 받은 것만
+  staffType?: StaffType; // 인원 수를 직종별로 셀 때 쓴다. 받은 것만
   // 그 달 OFF 목표(이월 포함). 근무표 응답 statistics에서 받는다. 없으면(공유 화면 등) 남은 OFF 대신 OFF 수를 보인다
   offTarget?: number;
   // 지난달(확정)에 못 써서 이번 달로 넘어온 OFF 수. offTarget에 이미 들어 있다
