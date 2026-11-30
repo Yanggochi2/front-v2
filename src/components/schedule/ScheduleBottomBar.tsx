@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import ScheduleButton from "@/components/ui/ScheduleButton";
 import ScheduleToggle from "@/components/ui/ScheduleToggle";
+import { GENERATE_ESTIMATED_MINUTES } from "@/constants/schedule.constants";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { useSubmit } from "@/hooks/useSubmit";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
@@ -142,6 +143,8 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
           }
           confirmLabel="자동 생성"
           busy={generation.loading}
+          busyLabel="만드는 중…"
+          busyNote={`근무표를 만들고 있어요. 보통 ${GENERATE_ESTIMATED_MINUTES}분 안에 끝나요, 창을 닫지 마세요`}
           error={generation.error}
           onConfirm={() => generation.start(yearMonth, keepEntered)}
           onClose={() => setDialog(null)}
