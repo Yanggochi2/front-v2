@@ -1,4 +1,4 @@
-import type { DutyRole, NurseRole, NurseStatus, StaffType } from "@/types/nurses.type";
+import type { DutyRole, Gender, NurseRole, NurseStatus, StaffType } from "@/types/nurses.type";
 
 export const NURSE_ROLE_LABEL: Record<NurseRole, string> = {
   HEAD_NURSE: "수간호사",
@@ -8,6 +8,11 @@ export const NURSE_ROLE_LABEL: Record<NurseRole, string> = {
 export const STAFF_TYPE_LABEL: Record<StaffType, string> = {
   NURSE: "간호사",
   NURSING_ASSISTANT: "간호조무사",
+};
+
+export const GENDER_LABEL: Record<Gender, string> = {
+  FEMALE: "여",
+  MALE: "남",
 };
 
 export const DUTY_ROLE_LABEL: Record<DutyRole, string> = {

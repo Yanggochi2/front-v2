@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import RnOptionButton from "@/components/ui/RnOptionButton";
 import {
   DUTY_ROLE_LABEL,
+  GENDER_LABEL,
   NURSE_STATUS_LABEL,
   PRECEPTOR_LABEL,
   REGISTRABLE_STATUSES,
@@ -11,7 +12,7 @@ import {
   STAFF_TYPE_LABEL,
 } from "@/constants/nurses.constants";
 import { allowedSkills, careerPatch, hireYearPatch, recommendedSkill, staffTypePatch } from "@/lib/nurseDraft";
-import type { DutyRole, NurseDraft, NurseDraftErrors, StaffType } from "@/types/nurses.type";
+import type { DutyRole, Gender, NurseDraft, NurseDraftErrors, StaffType } from "@/types/nurses.type";
 
 const baseInputCls =
   "h-14 w-full rounded-[14px] bg-surface px-5 text-[18px] font-medium text-ink placeholder:text-ink-faint";
@@ -33,6 +34,7 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
 
 const DUTY_ROLES: DutyRole[] = ["GENERAL", "CHARGE", "NEW", "NIGHT_ONLY"];
 const STAFF_TYPES: StaffType[] = ["NURSE", "NURSING_ASSISTANT"];
+const GENDERS: Gender[] = ["FEMALE", "MALE"];
 
 type Props = {
   draft: NurseDraft;
@@ -66,6 +68,16 @@ export default function NurseProfileFields({ draft, onChange, newNurses, errors 
           onChange={(e) => onChange({ name: e.target.value })}
           className={inputCls(errors.name)}
         />
+      </Field>
+      {/* 11/30 할일 5번. 백엔드에 필드가 생기기 전까지는 화면에서만 고르고 저장되지 않는다 */}
+      <Field label="성별" hint="준비 중이라 아직 저장되지 않아요">
+        <div className="flex flex-wrap gap-2">
+          {GENDERS.map((g) => (
+            <RnOptionButton key={g} selected={draft.gender === g} onClick={() => onChange({ gender: g })}>
+              {GENDER_LABEL[g]}
+            </RnOptionButton>
+          ))}
+        </div>
       </Field>
       <Field label="직종" hint="간호조무사는 간호사 필요 인원에 세지 않아요">
         <div className="flex flex-wrap gap-2">

@@ -1,6 +1,6 @@
 // docs/API.md 근무표·자동 생성 모델. 명세에 모양이 없는 필드는 unknown으로 두고 TODO로 남긴다.
 import type { PageMeta } from "./api.type";
-import type { ApiDutyRole, ApiNurseRole } from "./nursesApi.type";
+import type { ApiDutyRole, ApiNurseRole, ApiStaffType } from "./nursesApi.type";
 
 // ED는 교육·학회. 10/26 계약부터 연차(AL)와 함께 직접 입력하고, 자동 생성 때 항상 그대로 남는다.
 export type ApiDutyCode = "D" | "E" | "N" | "O" | "AL" | "ED";
@@ -16,6 +16,8 @@ export type ApiScheduleNurse = {
   dutyRole?: ApiDutyRole;
   careerMonths?: number | null;
   isPreceptor?: boolean;
+  // 직종 (11/13 계약). 근무표 화면의 인원 수를 직종별로 나눠 보여 줄 때 쓴다
+  staffType?: ApiStaffType;
   [key: string]: unknown;
 };
 

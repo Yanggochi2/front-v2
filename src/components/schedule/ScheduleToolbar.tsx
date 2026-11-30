@@ -14,6 +14,9 @@ type Props = {
   // off: 강제 OFF 지정 (7차 미팅) · regen: 고른 칸만 다시 짜기 (11/16 미팅)
   pickMode: PickMode | null;
   onPickModeChange: (value: PickMode | null) => void;
+  // 근무표 전체 비우기 (11/23 미팅). 확인 창은 ScheduleSheet에서 띄운다
+  onClearAll: () => void;
+  clearAllDisabled: boolean;
   canUndo: boolean;
   onUndo: () => void;
   canRedo: boolean;
@@ -83,6 +86,8 @@ export default function ScheduleToolbar({
   onBrushChange,
   pickMode,
   onPickModeChange,
+  onClearAll,
+  clearAllDisabled,
   canUndo,
   onUndo,
   canRedo,
@@ -159,6 +164,15 @@ export default function ScheduleToolbar({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={onClearAll}
+          disabled={clearAllDisabled}
+          title="고칠 수 있는 칸을 모두 비워 처음 상태로 돌려요"
+          className="flex h-11 items-center gap-2 rounded-[12px] border border-line bg-white px-3.5 text-[16px] font-bold text-ink-sub transition-colors hover:border-grid hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-40"
+        >
+          전체 비우기
+        </button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {sortControl}

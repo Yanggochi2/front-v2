@@ -9,6 +9,7 @@ import { useSubmit } from "@/hooks/useSubmit";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
 import type { ScheduleStatus } from "@/types/scheduleApi.type";
 import GenerateOffTarget from "./GenerateOffTarget";
+import GenerationOverlay from "./GenerationOverlay";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import StaffingShortageDialog from "./StaffingShortageDialog";
 
@@ -133,6 +134,7 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
           ) : null}
         </ScheduleConfirmDialog>
       ) : null}
+      <GenerationOverlay open={generation.loading} />
       {/* 인원이 모자라 막히면 자동 생성 창 대신 경고를 띄운다. 닫으면 자동 생성 창도 닫는다 */}
       <StaffingShortageDialog
         shortage={generation.shortage}

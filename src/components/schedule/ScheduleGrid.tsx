@@ -3,6 +3,8 @@ import type { CoverageDuty, CoverageStatus, ScheduleDay, ScheduleRow, ScheduleVi
 import { DUTY_STYLE } from "./dutyStyle";
 
 export type GridRow = { row: ScheduleRow; index: number };
+// 끌어서 고른 직사각형 칸 범위. 행은 화면에 보이는 순서(위에서부터)라 정렬·필터가 바뀌면 달라진다.
+export type CellRange = { r1: number; r2: number; c1: number; c2: number };
 
 type Props = {
   view: ScheduleView;
@@ -15,6 +17,9 @@ type Props = {
   picked?: ReadonlySet<string>; // 고르는 중인 칸 ("행 index:열", 강제 OFF·골라서 다시 짜기). 있으면 칸을 누를 때 고르기/풀기가 된다
   // 칸 고르기 중 끌어서 여러 칸을 고를 때 쓴다. down: 칸에서 마우스를 누름, enter: 누른 채 다른 칸으로 들어옴
   onCellPointer?: (row: number, col: number, phase: "down" | "enter") => void;
+  // 평소(칸 고르기·브러시가 꺼진 상태) 끌어서 직사각형 범위를 고를 때 쓴다. row는 화면에 보이는 순서(위에서부터)
+  range?: CellRange | null;
+  onRangePointer?: (row: number, col: number, phase: "down" | "enter") => void;
   onCellClick?: (row: number, col: number, el: HTMLElement) => void; // 없으면 보기 전용
   onScroll: () => void;
   checkColumn?: boolean; // 주간 오른쪽의 "확인 필요" 열. 확인할 일이 없는 공유 화면은 false
@@ -65,7 +70,7 @@ function groupStarts(rows: GridRow[]): Map<number, { name: string; count: number
   return starts;
 }
 
-export default function ScheduleGrid({ view, days, rows, coverage, selected, spotCol = null, painting = false, picked, onCellPointer, onCellClick, onScroll, checkColumn = true, focusRows }: Props) {
+export default function ScheduleGrid({ view, days, rows, coverage, selected, spotCol = null, painting = false, picked, onCellPointer, range = null, onRangePointer, onCellClick, onScroll, checkColumn = true, focusRows }: Props) {
   const isMonth = view === "month";
   const nameW = isMonth ? "w-[152px]" : "w-[151px]";
   // 월간: 28~30명이(수간호사 화면은 하단 인원 행까지) 24인치(브라우저 창 높이 약 940px) 한 화면에 들어오도록 최소 높이만 정하고,
@@ -87,7 +92,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
   return (
     <div onScroll={onScroll} className="absolute inset-0 overflow-auto rounded-[16px] border border-line print:static print:overflow-visible print:rounded-none">
       {/* 시트 전체가 화면 안에 들어오도록 표를 영역 크기에 맞춘다. 영역이 너무 작을 때만 안에서 스크롤한다. */}
-      <table style={{ height: `min(100%, ${tableMaxPx}px)` }} className={`w-full table-fixed border-separate border-spacing-0 ${picked ? "select-none" : ""}`}>
+      <table style={{ height: `min(100%, ${tableMaxPx}px)` }} className={`w-full table-fixed border-separate border-spacing-0 ${picked || onRangePointer ? "select-none" : ""}`}>
         <thead>
           <tr>
             <th
@@ -173,6 +178,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                 {row.cells.map((cell, col) => {
                   const isSelected = selected?.row === index && selected.col === col;
                   const isPicked = picked?.has(`${index}:${col}`) ?? false;
+                  const inRange = !!range && i >= range.r1 && i <= range.r2 && col >= range.c1 && col <= range.c2;
                   const editable = !!onCellClick && cell.editable !== false;
                   const day = days[col];
                   const style = cell.duty ? DUTY_STYLE[cell.duty] : null;
@@ -202,8 +208,20 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                         data-cell={`${index}:${col}`}
                         aria-pressed={picked ? isPicked : undefined}
                         onClick={(e) => onCellClick?.(index, col, e.currentTarget)}
-                        onPointerDown={onCellPointer ? (e) => e.button === 0 && onCellPointer(index, col, "down") : undefined}
-                        onPointerEnter={onCellPointer ? (e) => e.buttons === 1 && onCellPointer(index, col, "enter") : undefined}
+                        onPointerDown={
+                          onCellPointer
+                            ? (e) => e.button === 0 && onCellPointer(index, col, "down")
+                            : onRangePointer
+                              ? (e) => e.button === 0 && onRangePointer(i, col, "down")
+                              : undefined
+                        }
+                        onPointerEnter={
+                          onCellPointer
+                            ? (e) => e.buttons === 1 && onCellPointer(index, col, "enter")
+                            : onRangePointer
+                              ? (e) => e.buttons === 1 && onRangePointer(i, col, "enter")
+                              : undefined
+                        }
                         aria-label={`${row.name} ${day.date}일 ${label || "미배정"}${cell.charge ? " 차지" : ""}`}
                         className={`group/cell flex size-full items-center justify-center focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default ${
                           painting || picked ? "enabled:cursor-crosshair" : "enabled:cursor-pointer"
@@ -234,6 +252,9 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                             <span aria-hidden className="pointer-events-none absolute -inset-px flex items-start justify-start rounded-[inherit] bg-primary/15 ring-[3px] ring-primary ring-inset">
                               <span className="m-px flex size-3.5 items-center justify-center rounded-full bg-primary text-[10px] leading-none font-bold text-white">✓</span>
                             </span>
+                          ) : null}
+                          {inRange ? (
+                            <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[inherit] bg-primary/15 ring-[3px] ring-primary ring-inset" />
                           ) : null}
                           {isSelected ? (
                             <span aria-hidden className="pointer-events-none absolute -inset-px rounded-[inherit] ring-[3px] ring-primary ring-inset" />

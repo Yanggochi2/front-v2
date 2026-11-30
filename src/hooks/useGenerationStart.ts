@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { ApiError } from "@/lib/apiClient";
 import { setRegenNotice } from "@/hooks/useRegenNotice";
 import { setStaffingNotice } from "@/hooks/useStaffingNotice";
@@ -32,7 +32,10 @@ function toShortage(e: unknown): StaffingShortage | null {
 // allowShortage()로 다시 보내거나 dismissShortage()로 닫는다.
 export function useGenerationStart() {
   const router = useRouter();
-  const { submit, loading, error, setError } = useSubmit();
+  const { submit, loading: submitting, error, setError } = useSubmit();
+  // 생성이 끝나 화면을 옮기는 동안도 loading으로 본다. 그렇지 않으면 로딩 오버레이가 먼저 사라져 옛 화면이 잠깐 보인다.
+  const [navigating, startNavigation] = useTransition();
+  const loading = submitting || navigating;
   const [shortage, setShortage] = useState<StaffingShortage | null>(null);
   // 경고를 보고 "그래도 만들기"를 누르면 다시 보낼 요청
   const [pending, setPending] = useState<{ yearMonth: string; begin: Begin; staffingNotice: boolean } | null>(null);
@@ -60,8 +63,11 @@ export function useGenerationStart() {
       href = next.href;
     });
     if (ok && href) {
-      router.push(href);
-      router.refresh();
+      const target: string = href;
+      startNavigation(() => {
+        router.push(target);
+        router.refresh();
+      });
     }
     // 인원 부족 경고를 띄웠으면 아직 만들지 않았다
     return ok && !blocked;

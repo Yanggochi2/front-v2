@@ -1,6 +1,7 @@
 "use client";
 
 import ScheduleButton from "@/components/ui/ScheduleButton";
+import GenerationOverlay from "./GenerationOverlay";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
 import StaffingShortageDialog from "./StaffingShortageDialog";
 
@@ -10,6 +11,7 @@ export default function ScheduleGenerateButton({ yearMonth }: { yearMonth: strin
 
   return (
     <div className="flex flex-col items-center gap-2">
+      <GenerationOverlay open={loading} />
       <ScheduleButton variant="brand" size="md" onClick={() => start(yearMonth)} disabled={loading}>
         {loading ? "만드는 중…" : "자동 생성"}
       </ScheduleButton>

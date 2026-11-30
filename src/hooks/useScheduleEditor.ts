@@ -80,11 +80,14 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     return enqueue((baseVersion) => patchScheduleCells(api.scheduleId, { baseVersion, changes: body }));
   }
 
-  function setDuty(row: number, col: number, duty: EditableDutyCode) {
+  // 여러 칸을 한 번에 같은 근무로 바꾼다. duty가 null이면 지우기(미배정).
+  // 고칠 수 없는 칸과 이미 같은 값인 칸은 건너뛴다. 되돌리기 한 번에 전부 돌아간다.
+  function setDuties(cells: CellPos[], duty: EditableDutyCode | null) {
     if (!api.editable) return;
-    const old = rows[row].cells[col].duty;
-    if (old === duty) return;
-    const item: HistoryItem = [{ row, col, prev: old, next: duty }];
+    const item: HistoryItem = cells
+      .filter(({ row, col }) => rows[row].cells[col].editable !== false && rows[row].cells[col].duty !== duty)
+      .map(({ row, col }) => ({ row, col, prev: rows[row].cells[col].duty, next: duty }));
+    if (item.length === 0) return;
     setHistory((h) => [...h, item]);
     setFuture([]);
     writeCells(item, "next");
@@ -93,6 +96,10 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
       writeCells(item, "prev");
       setHistory((h) => h.filter((x) => x !== item));
     });
+  }
+
+  function setDuty(row: number, col: number, duty: EditableDutyCode | null) {
+    setDuties([{ row, col }], duty);
   }
 
   // 강제 OFF: 고른 칸을 한 번에 OFF로 바꾼다. 인원 부족 등 위반이 생겨도 서버가 막지 않는다.
@@ -174,6 +181,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     canUndo: api.editable && history.length > 0,
     canRedo: api.editable && future.length > 0,
     setDuty,
+    setDuties,
     forceOff,
     undo,
     redo,
