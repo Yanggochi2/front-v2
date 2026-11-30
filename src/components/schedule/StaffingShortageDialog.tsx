@@ -1,0 +1,38 @@
+"use client";
+
+import type { StaffingShortage } from "@/hooks/useGenerationStart";
+import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
+
+type Props = {
+  shortage: StaffingShortage | null;
+  busy: boolean;
+  error: string | null;
+  onAllow: () => void;
+  onClose: () => void;
+};
+
+// 인원이 모자라 자동 생성이 막혔을 때의 경고 (11/23 미팅, 백엔드 #114 STAFFING_SHORTAGE).
+// 필요 인원을 몰래 낮추지 않고 모자란 인원을 알린 뒤, 수간호사가 고르면 그대로 만든다.
+export default function StaffingShortageDialog({ shortage, busy, error, onAllow, onClose }: Props) {
+  if (!shortage) return null;
+  return (
+    <ScheduleConfirmDialog
+      title="이 인원으로는 근무가 돌아가지 않아요"
+      description={
+        shortage.nursesNeeded
+          ? `지금 인원으로는 하루 필요 인원을 한 달 내내 채울 수 없어요. 간호사가 약 ${shortage.nursesNeeded}명 더 필요해요.`
+          : shortage.message
+      }
+      confirmLabel="그래도 만들기"
+      busy={busy}
+      error={error}
+      onConfirm={onAllow}
+      onClose={onClose}
+    >
+      <p className="rounded-[14px] bg-canvas px-4 py-3 text-[16px] font-medium text-ink-sub">
+        그래도 만들면 가장 나은 근무표를 만들고, 인원이 모자란 날은 아래 인원 행에 빨갛게 남아요. 간호사를 더 등록하거나 병동 설정의{" "}
+        <b className="text-ink">하루 필요 인원</b>을 확인한 뒤 다시 만들 수도 있어요.
+      </p>
+    </ScheduleConfirmDialog>
+  );
+}

@@ -33,6 +33,8 @@ const MESSAGES: Record<string, string> = {
 
 export function toErrorMessage(error: unknown, fallback = "요청에 실패했어요. 잠시 후에 다시 해 주세요."): string {
   if (error instanceof ApiError) {
+    // 인원 부족은 서버가 "간호사 약 N명이 더 필요합니다"처럼 구체적으로 알려 준다. 규칙을 낮추는 대신 그대로 보여 준다
+    if (error.code === "STAFFING_SHORTAGE") return `이 인원으로는 근무가 돌아가지 않습니다. ${error.message}`;
     const first = error.fieldErrors?.[0];
     return MESSAGES[error.code] ?? first?.reason ?? fallback;
   }

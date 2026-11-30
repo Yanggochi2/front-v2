@@ -19,6 +19,7 @@ import GenerationOverlay from "./GenerationOverlay";
 import PartialRegenBar from "./PartialRegenBar";
 import ScheduleBottomBar from "./ScheduleBottomBar";
 import StaffingNoticeBar from "./StaffingNoticeBar";
+import StaffingShortageDialog from "./StaffingShortageDialog";
 import ScheduleCellPopover from "./ScheduleCellPopover";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
@@ -736,6 +737,14 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
         />
       ) : null}
       <GenerationOverlay open={generation.loading} />
+      {/* 빈 근무표의 자동 생성·골라서 다시 짜기가 인원 부족으로 막혔을 때 */}
+      <StaffingShortageDialog
+        shortage={generation.shortage}
+        busy={generation.loading}
+        error={generation.error}
+        onAllow={() => void generation.allowShortage()}
+        onClose={generation.dismissShortage}
+      />
     </>
   );
 }

@@ -129,6 +129,14 @@ export type ApiFixedCell = { nurseId: string; date: string };
 export type ApiGenerationStart = {
   fixedCells: ApiFixedCell[];
   maxSeconds: number;
+  /** true면 인원이 모자라도(422 STAFFING_SHORTAGE) 만든다. 수간호사가 경고를 보고 고른 뒤에만 보낸다 (백엔드 #114) */
+  allowShortage?: boolean;
+};
+// 422 STAFFING_SHORTAGE의 details (백엔드 docs/client-1113-api.md). 화면은 nursesNeeded만 쓴다
+export type ApiStaffingShortageDetails = {
+  shortDays?: number;
+  nursesNeeded?: number;
+  [key: string]: unknown;
 };
 export type ApiGenerationStop = { applyBestResult: boolean };
 export type ApiGenerationRelaxations = { relaxationIds: string[] };

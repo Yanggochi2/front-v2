@@ -85,7 +85,13 @@ function enteredCells(schedule: ApiSchedule): ApiFixedCell[] {
 // 그 달 근무표를 찾고, 없으면 빈 근무표를 만든 뒤 자동 생성을 시작한다.
 // keepEntered면 지금 근무가 들어 있는 칸은 그대로 두고 빈 칸만 채운다. 아니면 연차·교육만 남기고 다시 짠다.
 // 확정된 근무표는 확정을 취소해야 다시 짤 수 있다.
-export async function startGenerationForMonth(yearMonth: string, idempotencyKey: string, keepEntered = false): Promise<ApiGenerationJob> {
+// allowShortage: 인원이 모자라다는 경고(422 STAFFING_SHORTAGE)를 보고도 만들겠다고 고른 뒤에만 true.
+export async function startGenerationForMonth(
+  yearMonth: string,
+  idempotencyKey: string,
+  keepEntered = false,
+  allowShortage = false,
+): Promise<ApiGenerationJob> {
   let schedule: ApiSchedule;
   try {
     schedule = await getScheduleByYearMonth(yearMonth);
@@ -97,7 +103,7 @@ export async function startGenerationForMonth(yearMonth: string, idempotencyKey:
     throw new ApiError(409, { code: "SCHEDULE_CONFIRMED", message: "확정된 근무표는 확정을 취소한 뒤 다시 짤 수 있어요." });
   }
   const fixedCells = keepEntered ? enteredCells(schedule) : [];
-  return startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS }, idempotencyKey);
+  return startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage }, idempotencyKey);
 }
 
 // 고른 칸만 다시 짠다 (11/16 미팅). 고른 칸을 뺀 나머지 근무는 모두 그대로 두도록 고정해서 보낸다.
@@ -107,6 +113,7 @@ export async function startGenerationForCells(
   scheduleId: string,
   cells: ApiFixedCell[],
   idempotencyKey: string,
+  allowShortage = false,
 ): Promise<{ job: ApiGenerationJob; changed: number | null }> {
   const schedule = await getScheduleById(scheduleId);
   if (schedule.status !== "DRAFT") {
@@ -115,7 +122,8 @@ export async function startGenerationForCells(
   const picked = new Set(cells.map((c) => `${c.nurseId}|${c.date}`));
   const fixedCells = enteredCells(schedule).filter((c) => !picked.has(`${c.nurseId}|${c.date}`));
   const before = new Map(schedule.cells.map((c) => [`${c.nurseId}|${c.date}`, c.dutyCode]));
-  const job = await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS }, idempotencyKey);
+  // 골라서 다시 짜기도 같은 API라 인원이 모자란 달에는 allowShortage가 필요하다
+  const job = await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage }, idempotencyKey);
   if (job.status !== "SUCCEEDED") return { job, changed: null };
   try {
     const after = await getScheduleById(schedule.id);

@@ -1,29 +1,63 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
+import { ApiError } from "@/lib/apiClient";
 import { setRegenNotice } from "@/hooks/useRegenNotice";
 import { setStaffingNotice } from "@/hooks/useStaffingNotice";
 import { useSubmit } from "@/hooks/useSubmit";
 import { settleGeneration, startGenerationForCells, startGenerationForMonth } from "@/services/generationApi";
-import type { ApiFixedCell, ApiGenerationJob } from "@/types/scheduleApi.type";
+import type { ApiFixedCell, ApiGenerationJob, ApiStaffingShortageDetails } from "@/types/scheduleApi.type";
+
+// 인원이 모자라 서버가 생성을 막았을 때(422 STAFFING_SHORTAGE) 보여 줄 경고 (11/23 미팅, 백엔드 #114).
+// 수간호사가 그래도 만들겠다고 하면 같은 요청을 allowShortage: true로 다시 보낸다.
+export type StaffingShortage = {
+  /** 서버 문구. 예: "지금 인원으로는 하루 필요 인원을 채울 수 없습니다. 간호사 약 2명이 더 필요합니다" */
+  message: string;
+  /** 몇 명 더 필요한지. 모르면 null */
+  nursesNeeded: number | null;
+};
+
+type Begin = (idempotencyKey: string, allowShortage: boolean) => Promise<ApiGenerationJob>;
+
+function toShortage(e: unknown): StaffingShortage | null {
+  if (!(e instanceof ApiError && e.code === "STAFFING_SHORTAGE")) return null;
+  const needed = (e.details as ApiStaffingShortageDetails | undefined)?.nursesNeeded;
+  return { message: e.message, nursesNeeded: typeof needed === "number" && needed > 0 ? needed : null };
+}
 
 // 자동 생성 시작 버튼용. 시작한 뒤 작업 상태에 맞는 화면(근무표 / 진행 / 실패)으로 이동한다.
 // 해 없음이어도 가장 나은 결과를 근무표에 넣고 근무표로 간다 (settleGeneration).
+// 인원 부족으로 막히면 오류 대신 shortage를 채운다. 쓰는 화면이 StaffingShortageDialog로 보여 주고
+// allowShortage()로 다시 보내거나 dismissShortage()로 닫는다.
 export function useGenerationStart() {
   const router = useRouter();
   const { submit, loading: submitting, error, setError } = useSubmit();
   // 생성이 끝나 화면을 옮기는 동안도 loading으로 본다. 그렇지 않으면 로딩 오버레이가 먼저 사라져 옛 화면이 잠깐 보인다.
   const [navigating, startNavigation] = useTransition();
   const loading = submitting || navigating;
+  const [shortage, setShortage] = useState<StaffingShortage | null>(null);
+  // 경고를 보고 "그래도 만들기"를 누르면 다시 보낼 요청
+  const [pending, setPending] = useState<{ yearMonth: string; begin: Begin; staffingNotice: boolean } | null>(null);
 
   // 한 번 누를 때마다 새 키. 같은 클릭이 두 번 가도 작업은 하나만 생긴다.
   // staffingNotice: 근무표로 가면 인원 적정성 알림을 띄운다
-  async function run(yearMonth: string, begin: (idempotencyKey: string) => Promise<ApiGenerationJob>, staffingNotice: boolean) {
+  async function run(yearMonth: string, begin: Begin, staffingNotice: boolean, allowShortage = false) {
     const key = crypto.randomUUID();
     let href: string | null = null;
+    let blocked = false;
     const ok = await submit(async () => {
-      const job = await begin(key);
+      let job: ApiGenerationJob;
+      try {
+        job = await begin(key, allowShortage);
+      } catch (e) {
+        const found = allowShortage ? null : toShortage(e);
+        if (!found) throw e;
+        blocked = true;
+        setShortage(found);
+        setPending({ yearMonth, begin, staffingNotice });
+        return;
+      }
       const next = await settleGeneration(job, yearMonth);
       if (staffingNotice && next.version !== null) setStaffingNotice({ scheduleId: job.scheduleId, version: next.version });
       href = next.href;
@@ -35,20 +69,35 @@ export function useGenerationStart() {
         router.refresh();
       });
     }
-    return ok;
+    // 인원 부족 경고를 띄웠으면 아직 만들지 않았다
+    return ok && !blocked;
   }
 
   // keepEntered: 지금 근무가 들어 있는 칸은 그대로 두고 빈 칸만 채운다. 끝나면 인원 적정성 알림을 띄운다
   const start = (yearMonth: string, keepEntered = false) =>
-    run(yearMonth, (key) => startGenerationForMonth(yearMonth, key, keepEntered), true);
+    run(yearMonth, (key, allow) => startGenerationForMonth(yearMonth, key, keepEntered, allow), true);
 
   // 고른 칸만 다시 짠다. 나머지 근무는 그대로 둔다. 끝나면 몇 칸이 바뀌었는지 근무표 화면에 알려 준다
   const startCells = (yearMonth: string, scheduleId: string, cells: ApiFixedCell[]) =>
-    run(yearMonth, async (key) => {
-      const { job, changed } = await startGenerationForCells(scheduleId, cells, key);
+    run(yearMonth, async (key, allow) => {
+      const { job, changed } = await startGenerationForCells(scheduleId, cells, key, allow);
       setRegenNotice(changed === null ? null : { scheduleId, picked: cells.length, changed });
       return job;
     }, false);
 
-  return { start, startCells, loading, error, setError };
+  // 경고를 보고도 만든다. 모자란 날은 하단 인원 행에 미달로 남는다
+  async function allowShortage() {
+    if (!pending) return false;
+    const ok = await run(pending.yearMonth, pending.begin, pending.staffingNotice, true);
+    if (ok) dismissShortage();
+    return ok;
+  }
+
+  function dismissShortage() {
+    setShortage(null);
+    setPending(null);
+    setError(null);
+  }
+
+  return { start, startCells, loading, error, setError, shortage, allowShortage, dismissShortage };
 }
