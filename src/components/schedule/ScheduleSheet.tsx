@@ -19,7 +19,9 @@ import PartialRegenBar from "./PartialRegenBar";
 import ScheduleBottomBar from "./ScheduleBottomBar";
 import StaffingNoticeBar from "./StaffingNoticeBar";
 import ScheduleCellPopover from "./ScheduleCellPopover";
-import ScheduleGrid from "./ScheduleGrid";
+import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
+import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
+import RangeBar from "./RangeBar";
 import ScheduleImportButton from "./ScheduleImportButton";
 import ScheduleIssues from "./ScheduleIssues";
 import ScheduleLegend from "./ScheduleLegend";
@@ -95,6 +97,11 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
   const [checkOnly, setCheckOnly] = useState(false);
   const [sort, setSort] = useState<ScheduleRowSort>(sheet.defaultSort);
   const [popover, setPopover] = useState<Popover | null>(null);
+  // 평소 끌어서 고른 직사각형 범위 (화면에 보이는 순서 기준). 끌기를 시작한 칸은 anchor, 끌었는지는 dragged
+  // 줄 순서·보이는 줄이 바뀌면(정렬·필터) 화면 순서 기준인 범위가 엉뚱한 칸을 가리키므로, 고른 때의 상태(key)와 달라지면 없는 것으로 본다.
+  const [rangeState, setRangeState] = useState<{ range: CellRange; key: string } | null>(null);
+  const rangeAnchorRef = useRef<{ row: number; col: number } | null>(null);
+  const rangeDraggedRef = useRef(false);
   // 위반 목록에서 고른 날(열). 다음에 아무 데나 누르거나 Esc를 누르면 지운다.
   const [spotCol, setSpotCol] = useState<number | null>(null);
   const [showEmptyGuide, setShowEmptyGuide] = useState(sheet.unassigned);
@@ -114,7 +121,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
       ? undefined
       : brush
       ? `${BRUSH_HINT[brush]}. Esc를 누르면 멈춰요`
-      : "칸을 누르면 근무를 고를 수 있어요. 바꾸면 바로 저장돼요";
+      : "칸을 누르면 근무를 고를 수 있어요. 끌면 여러 칸을 한 번에 고를 수 있어요";
   const names = useMemo(() => new Map(rows.map((r) => [r.nurseKey, r.name])), [rows]);
   // 골라서 다시 짜기 결과 안내. 다음에 아무 데나 누르면 지운다.
   const regenNotice = useRegenNotice(api.scheduleId);
@@ -129,7 +136,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
 
   const closePopover = useCallback(() => setPopover(null), []);
 
-  function pick(code: EditableDutyCode) {
+  function pick(code: EditableDutyCode | null) {
     if (!popover) return;
     setDuty(popover.row, popover.col, code);
     closePopover();
@@ -144,8 +151,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
     if (!popover) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return closePopover();
-      const code = KEY_DUTY[e.code];
-      if (!code || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const code = e.code === "Delete" || e.code === "Backspace" ? null : KEY_DUTY[e.code];
+      if (code === undefined) return;
       e.preventDefault();
       pickRef.current(code);
     };
@@ -301,6 +309,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
   }, [pickMode, pickBusy]);
 
   function handleCellClick(row: number, col: number, el: HTMLElement) {
+    // 끌어서 범위를 고른 직후의 click은 고르는 창을 열지 않는다
+    if (rangeDraggedRef.current) return;
     if (pickMode) {
       if (pointerPickedRef.current) pointerPickedRef.current = false;
       else if (!pickBusy) setPick(row, col);
@@ -367,6 +377,68 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
     );
     return checkOnly ? all.filter(({ row }) => row.needsCheck || row.cells.some((c) => c.flag)) : all;
   }, [rows, checkOnly, sort]);
+
+  // 평소(브러시·칸 고르기 꺼짐)에 칸에서 끌면 시작 칸~끝 칸의 직사각형을 고른다 (사선 포함, 11/23 미팅).
+  // 끌지 않고 누르기만 하면 지금처럼 그 칸의 고르는 창이 열린다.
+  const rangeActive = editable && !brush && !pickMode;
+  const rangeKey = `${checkOnly}|${sort}|${rangeActive}`;
+  const range = rangeState?.key === rangeKey ? rangeState.range : null;
+  const setRange = (r: CellRange | null) => setRangeState(r ? { range: r, key: rangeKey } : null);
+  function handleRangePointer(row: number, col: number, phase: "down" | "enter") {
+    if (phase === "down") {
+      rangeAnchorRef.current = { row, col };
+      rangeDraggedRef.current = false;
+      setRange(null);
+      return;
+    }
+    const a = rangeAnchorRef.current;
+    if (!a || (!rangeDraggedRef.current && a.row === row && a.col === col)) return;
+    rangeDraggedRef.current = true;
+    closePopover();
+    setRange({ r1: Math.min(a.row, row), r2: Math.max(a.row, row), c1: Math.min(a.col, col), c2: Math.max(a.col, col) });
+  }
+  // 고른 범위 안에서 고칠 수 있는 칸 (소속 기간 밖처럼 못 고치는 칸은 뺀다)
+  const rangeCells = useMemo<CellPos[]>(
+    () =>
+      range
+        ? gridRows.slice(range.r1, range.r2 + 1).flatMap(({ row, index }) =>
+            row.cells.flatMap((c, col) => (col >= range.c1 && col <= range.c2 && c.editable !== false ? [{ row: index, col }] : [])),
+          )
+        : [],
+    [range, gridRows],
+  );
+  function applyRange(duty: EditableDutyCode | null) {
+    editor.setDuties(rangeCells, duty);
+    setRange(null);
+  }
+  useEffect(() => {
+    if (!rangeActive) return;
+    const onUp = () => {
+      rangeAnchorRef.current = null;
+      // 끌었다면 바로 뒤따르는 click(칸의 고르는 창 열기)만 건너뛰도록 한 박자 뒤에 푼다.
+      setTimeout(() => (rangeDraggedRef.current = false), 0);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !isTypingTarget(e.target) && setRangeState(null);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [rangeActive]);
+
+  // 전체 비우기(11/23 미팅 "태초 상태로"): 고칠 수 있는 칸을 모두 미배정으로 돌린다. 확인을 거치고, 되돌리기 한 번에 복구된다.
+  const [clearAllOpen, setClearAllOpen] = useState(false);
+  const clearAllCells = useMemo<CellPos[]>(
+    () => rows.flatMap((r, row) => r.cells.flatMap((c, col) => (c.duty !== null && c.editable !== false ? [{ row, col }] : []))),
+    [rows],
+  );
+  function confirmClearAll() {
+    editor.setDuties(clearAllCells, null);
+    setClearAllOpen(false);
+  }
 
   // 표 높이와 영역 높이가 바뀔 때마다(창 크기, 보기 전환, 행 수) 카드 자리를 다시 정한다. ResizeObserver는 붙이자마자 한 번 부른다.
   useEffect(() => {
@@ -473,6 +545,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               onBrushChange={changeBrush}
               pickMode={pickMode}
               onPickModeChange={pickBusy ? () => {} : changePickMode}
+              onClearAll={() => setClearAllOpen(true)}
+              clearAllDisabled={clearAllCells.length === 0 || pickBusy}
               canUndo={editor.canUndo}
               onUndo={editor.undo}
               canRedo={editor.canRedo}
@@ -507,6 +581,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               painting={!!brush}
               picked={pickMode ? new Set(picked.keys()) : undefined}
               onCellPointer={editable && pickMode && !pickBusy ? handleCellPointer : undefined}
+              range={range}
+              onRangePointer={rangeActive ? handleRangePointer : undefined}
               onCellClick={editable ? handleCellClick : undefined}
               onScroll={closePopover}
             />
@@ -581,11 +657,16 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                 />
               </div>
             ) : null}
+            {range && rangeActive ? (
+              <div className="min-w-[600px] flex-1">
+                <RangeBar count={rangeCells.length} onApply={applyRange} onClose={() => setRange(null)} />
+              </div>
+            ) : null}
             {regenNotice && !pickMode ? (
               <p role="status" className="text-[16px] font-bold text-primary print:hidden">
                 {regenNoticeText(regenNotice)}
               </p>
-            ) : hint ? (
+            ) : hint && !range ? (
               <p className={`text-[15px] print:hidden ${brush ? "font-bold text-primary" : "font-medium text-ink-mute"}`}>{hint}</p>
             ) : null}
             <div className="ml-auto">
@@ -599,6 +680,17 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
           </div>
         </section>
       </div>
+      {clearAllOpen ? (
+        <ScheduleConfirmDialog
+          title="근무표를 비울까요?"
+          description={`고칠 수 있는 ${clearAllCells.length}칸의 근무를 모두 지우고 빈 상태로 돌려요. 되돌리기(Ctrl+Z)로 한 번에 복구할 수 있어요.`}
+          confirmLabel="비우기"
+          busy={false}
+          error={null}
+          onConfirm={confirmClearAll}
+          onClose={() => setClearAllOpen(false)}
+        />
+      ) : null}
       {popover ? (
         <ScheduleCellPopover
           top={popover.top}
