@@ -4,6 +4,8 @@ export type DutyRole = "GENERAL" | "CHARGE" | "NEW" | "NIGHT_ONLY";
 export type NurseStatus = "ACTIVE" | "PREGNANT" | "ON_LEAVE" | "RETIRED";
 // 직종 (7차 미팅, 11/13 계약). 권한(role)·직급(dutyRole)과 따로 정한다.
 export type StaffType = "NURSE" | "NURSING_ASSISTANT";
+// 성별 (11/30 할일 5번). 백엔드에 아직 필드가 없어 화면에서만 받고 서버에는 보내지 않는다
+export type Gender = "MALE" | "FEMALE";
 
 // TODO: 응답 필드는 백엔드 확정 후 결정. 일반 간호사 응답에는 숙련도·경력·상태가 없을 수 있다(서버 규칙).
 export type Nurse = {
@@ -12,6 +14,8 @@ export type Nurse = {
   role: NurseRole;
   /** 11/13 계약 전 응답에는 없다. 없으면 간호사로 본다 */
   staffType?: StaffType;
+  /** 백엔드가 성별을 주기 전에는 없다 */
+  gender?: Gender;
   /** 아래 필드는 받은 것만 표시한다 (일반 간호사 응답에는 없을 수 있음) */
   dutyRole?: DutyRole;
   isPreceptor?: boolean;
@@ -37,6 +41,8 @@ export type NurseDetail = Nurse & {
 export type NurseDraft = {
   name: string;
   staffType: StaffType;
+  /** 고르기 전이면 null */
+  gender: Gender | null;
   /** 입사 연도 (YYYY) */
   hireYear: string;
   dutyRole: DutyRole;

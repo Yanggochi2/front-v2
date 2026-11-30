@@ -130,6 +130,7 @@ export function emptyNurseDraft(name = ""): NurseDraft {
   return {
     name,
     staffType: "NURSE",
+    gender: null,
     hireYear: "",
     dutyRole: "GENERAL",
     isPreceptor: false,
@@ -143,6 +144,8 @@ export function emptyNurseDraft(name = ""): NurseDraft {
 }
 
 // 권한(role)은 담지 않는다. 새로 등록하는 간호사는 항상 일반 간호사다.
+// 성별(d.gender)은 아직 담지 않는다. 백엔드 본문이 모르는 필드를 400으로 막으므로(extra="forbid"),
+// 백엔드에 gender가 생기면 NurseCreate에 gender를 더하고 여기서 보낸다.
 export function toNurseCreate(d: NurseDraft): NurseCreate {
   return {
     name: d.name.trim(),
@@ -179,6 +182,7 @@ export function toNurseDraft(nurse: NurseDetail): NurseDraft {
   return {
     name: nurse.name,
     staffType: nurse.staffType ?? "NURSE",
+    gender: nurse.gender ?? null,
     hireYear: String(nurse.joinedYear),
     dutyRole: nurse.dutyRole ?? "GENERAL",
     isPreceptor: nurse.isPreceptor ?? false,
