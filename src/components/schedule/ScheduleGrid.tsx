@@ -322,10 +322,13 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                           <span className="text-[15px] text-ink-faint">-</span>
                         ) : isMonth ? (
                           // 월간은 칸이 좁고 행이 낮아 칩 대신 숫자만. 모자란 날만 빨간 바탕으로 띄운다.
+                          // "11/11"처럼 다섯 글자 이상이면 좁은 칸에서 "11/1"로 잘려 보여, 글자와 여백을 줄인다
                           <span
-                            className={`inline-block rounded-[6px] px-1.5 text-[15px] leading-[20px] font-bold [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px] ${
-                              short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : "text-ink-mute"
-                            }`}
+                            className={`inline-block rounded-[6px] font-bold ${
+                              `${count.actual}/${count.required}`.length >= 5
+                                ? "px-0.5 text-[12px] leading-[18px] tracking-[-0.04em]"
+                                : "px-1.5 text-[15px] leading-[20px] [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px]"
+                            } ${short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : "text-ink-mute"}`}
                           >
                             {count.actual}/{count.required}
                           </span>
