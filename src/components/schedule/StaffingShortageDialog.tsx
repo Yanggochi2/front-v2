@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { StaffingShortage } from "@/hooks/useGenerationStart";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 
@@ -32,7 +33,10 @@ export default function StaffingShortageDialog({ shortage, busy, error, onAllow,
     >
       <p className="rounded-[14px] bg-canvas px-4 py-3 text-[16px] font-medium text-ink-sub">
         그래도 만들면 가장 나은 근무표를 만들고, 인원이 모자란 날은 아래 인원 행에 빨갛게 남아요. 간호사를 더 등록하거나 병동 설정의{" "}
-        <b className="text-ink">하루 필요 인원</b>을 확인한 뒤 다시 만들 수도 있어요.
+        {/* 병동 설정에서 이 달 인원으로 채울 수 있는 인원(추천값)을 볼 수 있다 (#57) */}
+        <Link href="/ward-settings" className="font-bold text-primary underline underline-offset-2">
+          하루 필요 인원
+        </Link>을 확인한 뒤 다시 만들 수도 있어요.
       </p>
     </ScheduleConfirmDialog>
   );

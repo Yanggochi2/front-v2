@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import StaffStepper from "@/components/onboarding/StaffStepper";
 import AdminButton from "@/components/ui/AdminButton";
 import { REQUIRED_STAFF_PER_DAY } from "@/constants/rules.constants";
 import { useSubmit } from "@/hooks/useSubmit";
+import { getStaffingHint } from "@/services/scheduleApi";
 import { updateRequiredStaff } from "@/services/wardApi";
-import type { WardSettingsData } from "@/types/ward.type";
+import type { StaffingHint, WardSettingsData } from "@/types/ward.type";
+import StaffingHintBox from "./StaffingHintBox";
 
 type Staff = WardSettingsData["dailyRequired"];
 
@@ -25,6 +27,17 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
   const [staff, setStaff] = useState(initial);
   const [done, setDone] = useState(false);
   const { submit, loading, error } = useSubmit();
+  // 이 달 인원으로 채울 수 있는 인원 추천 (#57). 근무표가 없거나 불러오지 못하면 null로 두고 숨긴다
+  const [hint, setHint] = useState<StaffingHint | null>(null);
+  const [hintVersion, setHintVersion] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    getStaffingHint().then((h) => alive && setHint(h));
+    return () => {
+      alive = false;
+    };
+  }, [hintVersion]);
 
   const changed = !same(staff, saved);
   const empty = staff.D + staff.E + staff.N === 0;
@@ -40,6 +53,8 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
       setSaved(result);
       setStaff(result);
     });
+    // 저장된 필요 인원이 바뀌면 남는·모자란 근무일도 바뀐다
+    if (ok) setHintVersion((v) => v + 1);
     setDone(ok);
   }
 
@@ -50,6 +65,9 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
           <StaffStepper key={kind} label={label} value={staff[kind]} onChange={(v) => change({ ...staff, [kind]: v })} />
         ))}
       </div>
+      {hint && hint.recommended.D + hint.recommended.E + hint.recommended.N > 0 ? (
+        <StaffingHintBox hint={hint} staff={staff} onApply={change} />
+      ) : null}
       <p className="text-[16px] leading-normal font-medium text-ink-sub">
         근무표의 인원 검사와 자동 생성에 이 값을 써요. 기본값은 D {DEFAULT.D} · E {DEFAULT.E} · N {DEFAULT.N}이에요.
       </p>

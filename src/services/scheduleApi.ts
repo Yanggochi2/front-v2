@@ -15,6 +15,7 @@ import type {
   ApiViolationQuery,
 } from "@/types/scheduleApi.type";
 import { getHolidays } from "./rulesApi";
+import type { StaffingHint } from "@/types/ward.type";
 import type {
   CoverageDuty,
   CoverageStatus,
@@ -364,3 +365,26 @@ export async function applyImportPreview(scheduleId: string, previewId: string):
 
 // TODO: SCH-13~15 (편집 잠금)는 2순위라 아직 만들지 않는다.
 
+
+type ApiStaffingRecommendation = {
+  recommended: StaffingHint["recommended"];
+  current: StaffingHint["current"];
+  surplus: number;
+};
+
+// 하루 필요 인원 추천 (#57). 다음 달 근무표가 있으면 다음 달, 없으면 이번 달 근무표로 계산한다.
+// 근무표가 없거나 불러오지 못하면 null (추천 없이 필요 인원만 고칠 수 있다).
+export async function getStaffingHint(): Promise<StaffingHint | null> {
+  const thisMonth = todayKst().yearMonth;
+  for (const yearMonth of [shiftMonth(thisMonth, 1), thisMonth]) {
+    try {
+      const schedule = await getScheduleByYearMonth(yearMonth);
+      const r = await apiRequest<ApiStaffingRecommendation>(`${SCHEDULES}/${schedule.id}/staffing-recommendation`);
+      return { yearMonth, recommended: r.recommended, current: r.current, surplus: r.surplus };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) continue;
+      return null;
+    }
+  }
+  return null;
+}
