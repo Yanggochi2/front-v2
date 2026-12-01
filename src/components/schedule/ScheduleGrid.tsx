@@ -291,7 +291,11 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
         {coverage ? (
           <tfoot>
             {COVERAGE_ROWS.map(({ duty, bottom }) => {
-              const rowCls = `${COVERAGE_ROW_H[view]} ${bottom[view]} ${duty === "D" ? "border-t-2 border-t-grid" : ""}`;
+              // 아래에 고정한 인원 줄이 표 중간에 떠 보이지 않게(#79), 맨 윗줄(D)에 위쪽 그림자를 줘서 간호사 줄이 그 아래로 지나가는 고정 줄로 보이게 한다.
+              // 고정은 그대로 둔다: 노트북 화면(1440×900, 32명)에서도 스크롤하지 않고 인원을 봐야 한다
+              const rowCls = `${COVERAGE_ROW_H[view]} ${bottom[view]} ${
+                duty === "D" ? "border-t-2 border-t-grid shadow-[0_-8px_12px_-6px_rgb(25_31_40/0.22)] print:shadow-none" : ""
+              }`;
               return (
                 <tr key={duty}>
                   <th
@@ -318,10 +322,13 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                           <span className="text-[15px] text-ink-faint">-</span>
                         ) : isMonth ? (
                           // 월간은 칸이 좁고 행이 낮아 칩 대신 숫자만. 모자란 날만 빨간 바탕으로 띄운다.
+                          // "11/11"처럼 다섯 글자 이상이면 좁은 칸에서 "11/1"로 잘려 보여, 글자와 여백을 줄인다
                           <span
-                            className={`inline-block rounded-[6px] px-1.5 text-[15px] leading-[20px] font-bold [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px] ${
-                              short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : "text-ink-mute"
-                            }`}
+                            className={`inline-block rounded-[6px] font-bold ${
+                              `${count.actual}/${count.required}`.length >= 5
+                                ? "px-0.5 text-[12px] leading-[18px] tracking-[-0.04em]"
+                                : "px-1.5 text-[15px] leading-[20px] [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px]"
+                            } ${short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : "text-ink-mute"}`}
                           >
                             {count.actual}/{count.required}
                           </span>
