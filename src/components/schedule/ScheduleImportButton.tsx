@@ -143,8 +143,10 @@ function ScheduleImportDialog({ scheduleId, monthLabel, nurses, onClose }: Props
             <div className="flex flex-col gap-3 text-[17px] font-medium text-ink-sub">
               <p>이미 짜 둔 근무표(예: 지난달 실제 근무)를 엑셀 파일로 한 번에 넣어요.</p>
               <ul className="flex flex-col gap-1.5 rounded-[16px] bg-canvas p-4 text-[16px]">
-                <li>· 첫 열은 <b className="text-ink">이름</b>, 머리글 줄에는 <b className="text-ink">날짜(1~31)</b>가 있어야 해요.</li>
-                <li>· 칸에는 D, E, N, OFF(또는 O)를 적어요. 다른 글자는 다음 단계에서 어떤 근무인지 고를 수 있어요.</li>
+                <li>
+                  · 머리글 줄에 <b className="text-ink">간호사 이름 열</b>(이름·사원명·성명 등)과 <b className="text-ink">날짜(1~31)</b>가 있어야 해요. 앞에 No 열이나 위에 제목 줄이 있어도 괜찮아요.
+                </li>
+                <li>· 칸에는 D, E, N, O를 적어요. OFF와 X도 O로 봐요. 다른 글자는 다음 단계에서 어떤 근무인지 고를 수 있어요.</li>
                 <li>· ‘엑셀로 저장’으로 받은 파일을 고쳐서 올려도 돼요.</li>
                 <li>· 연차는 가져오지 않아요. 가져온 뒤 근무표에서 직접 넣어 주세요.</li>
               </ul>

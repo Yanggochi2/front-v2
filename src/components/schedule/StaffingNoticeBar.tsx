@@ -20,7 +20,8 @@ export default function StaffingNoticeBar({ shortageDays, onClose }: Props) {
       </p>
       <p className="text-[16px] font-medium text-ink-sub">
         {short
-          ? `${shortageDays}일은 하루 필요 인원을 채우지 못했어요. 간호사를 더 등록하거나 병동 설정의 하루 필요 인원을 확인해 주세요.`
+          ? // "31일은"이라고 쓰면 31일(날짜)로 읽혀서 날 수임을 분명히 쓴다
+            `하루 필요 인원을 채우지 못한 날이 ${shortageDays}일이에요. 간호사를 더 등록하거나 병동 설정의 하루 필요 인원을 확인해 주세요.`
           : "날마다 필요한 인원을 모두 채웠어요."}
       </p>
       <div className="ml-auto flex items-center gap-2">
