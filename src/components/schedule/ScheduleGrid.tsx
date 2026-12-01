@@ -291,7 +291,11 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
         {coverage ? (
           <tfoot>
             {COVERAGE_ROWS.map(({ duty, bottom }) => {
-              const rowCls = `${COVERAGE_ROW_H[view]} ${bottom[view]} ${duty === "D" ? "border-t-2 border-t-grid" : ""}`;
+              // 아래에 고정한 인원 줄이 표 중간에 떠 보이지 않게(#79), 맨 윗줄(D)에 위쪽 그림자를 줘서 간호사 줄이 그 아래로 지나가는 고정 줄로 보이게 한다.
+              // 고정은 그대로 둔다: 노트북 화면(1440×900, 32명)에서도 스크롤하지 않고 인원을 봐야 한다
+              const rowCls = `${COVERAGE_ROW_H[view]} ${bottom[view]} ${
+                duty === "D" ? "border-t-2 border-t-grid shadow-[0_-8px_12px_-6px_rgb(25_31_40/0.22)] print:shadow-none" : ""
+              }`;
               return (
                 <tr key={duty}>
                   <th
