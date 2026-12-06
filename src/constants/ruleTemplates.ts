@@ -54,14 +54,24 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   {
     code: "NIGHT_REST",
     name: "야간 후 휴식",
-    parts: ["나이트를 3일 이어서 하면 그 뒤 2일은 쉬어요"],
+    // 백엔드 #117(11/30)부터 3연속 뒤 OFF는 하루. 나이트 사이 휴무는 NIGHT_GAP이 본다
+    parts: ["나이트를 3일 이어서 하면 다음 날은 쉬어요"],
     addable: false,
     defaultStrength: "REQUIRED",
   },
   {
+    // 12/1 시연: 'N N N O N N N'. 자동 생성은 만들지 않고, 손으로 짜거나 가져온 근무표는 경고만 한다 (백엔드 #119)
+    code: "NIGHT_GAP",
+    name: "나이트 사이 휴무 이틀 이상",
+    parts: ["나이트를 마치고 하루만 쉬고 다시 나이트로 들어가지 않게 해요"],
+    addable: false,
+    defaultStrength: "RECOMMENDED",
+  },
+  {
     code: "CHARGE_DAY_ONLY",
     name: "차지 허용 근무",
-    parts: ["차지 간호사가 맡을 수 있는 근무를 정해요 (기본 D·E·N 모두)"],
+    // 백엔드 기본값은 D만 (rule_catalog CHARGE_DAY_ONLY allowedDuties ["D"])
+    parts: ["차지 간호사가 맡을 수 있는 근무를 정해요 (기본 D만)"],
     addable: false,
     defaultStrength: "REQUIRED",
   },
