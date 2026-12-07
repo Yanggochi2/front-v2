@@ -129,15 +129,15 @@ export async function startGenerationForMonth(
     throw new ApiError(409, { code: "SCHEDULE_CONFIRMED", message: "확정된 근무표는 확정을 취소한 뒤 다시 짤 수 있어요." });
   }
   const fixedCells = keepEntered ? enteredCells(schedule) : [];
-  const preview = !approved && fixedCells.length ? await apiRequest<ApiGenerationPreflight>(
+  const preview = !approved ? await apiRequest<ApiGenerationPreflight>(
     `/wards/me/schedules/${schedule.id}/generation-preflight`, { method: "POST", body: { fixedCells } },
   ) : null;
   const baseVersion = approved?.baseVersion ?? preview?.baseVersion ?? schedule.version;
   if (baseVersion !== schedule.version) {
     throw new ApiError(409, { code: "VERSION_CONFLICT", message: "근무표가 변경됐어요. 최신 상태에서 다시 시도해 주세요." });
   }
-  if (!approved && preview?.excessOffs.length && !preview.fixedStaffingExcess?.length) {
-    throw new ApiError(422, { code: "EXCESS_OFF_CONFIRMATION", message: "초과 OFF를 연차로 바꿀까요?", details: preview });
+  if (preview && !preview.fixedStaffingExcess?.length && (preview.excessOffs.length || preview.staffingSurplus)) {
+    throw new ApiError(422, { code: "EXCESS_OFF_CONFIRMATION", message: "생성 전에 초과 OFF를 확인해 주세요.", details: preview });
   }
   return startGeneration(schedule.id, {
     fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage, baseVersion,
