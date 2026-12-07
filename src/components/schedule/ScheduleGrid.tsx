@@ -306,17 +306,16 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                   >
                     <span className="flex items-center gap-2">
                       <span aria-hidden className={`${isMonth ? "size-3" : "size-3.5"} rounded-[4px] ${DUTY_STYLE[duty].cell.split(" ")[0]} ${DUTY_STYLE[duty].ring}`} />
-                      {duty} 배정/최소
+                      {duty} 배정/정원
                     </span>
                   </th>
                   {coverage.map((c, i) => {
                     const count = c.counts[duty];
-                    const short = !!count && count.actual < count.minimum;
-                    const belowTarget = !!count && count.actual < count.required;
+                    const mismatch = !!count && count.actual !== count.minimum;
                     return (
                       <td
                         key={days[i].date}
-                        title={count ? `${duty} 실제 ${count.actual}명 · 최소 ${count.minimum}명 · 적정 ${count.required}명` : undefined}
+                        title={count ? `${duty} 실제 ${count.actual}명 · 정원 ${count.minimum}명` : undefined}
                         className={`sticky z-10 border-r border-b border-line text-center transition-colors ${rowCls} ${
                           spotCol === i ? "bg-danger-soft" : days[i].isToday ? "bg-primary-soft" : "bg-white"
                         }`}
@@ -324,19 +323,19 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                         {!count ? (
                           <span className="text-[15px] text-ink-faint">-</span>
                         ) : isMonth ? (
-                          // 월간은 칸이 좁고 행이 낮아 칩 대신 숫자만. 모자란 날만 빨간 바탕으로 띄운다.
+                          // 월간은 칸이 좁고 행이 낮아 칩 대신 숫자만. 정원 미달과 초과를 모두 표시한다.
                           // "11/11"처럼 다섯 글자 이상이면 좁은 칸에서 "11/1"로 잘려 보여, 글자와 여백을 줄인다
                           <span
                             className={`inline-block rounded-[6px] font-bold ${
                               `${count.actual}/${count.minimum}`.length >= 5
                                 ? "px-0.5 text-[12px] leading-[18px] tracking-[-0.04em]"
                                 : "px-1.5 text-[15px] leading-[20px] [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px]"
-                            } ${short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : belowTarget ? "text-primary" : "text-ink-mute"}`}
+                            } ${mismatch ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : "text-ink-mute"}`}
                           >
                             {count.actual}/{count.minimum}
                           </span>
                         ) : (
-                          <ScheduleChip tone={short ? "danger" : "gray"} shape="square">
+                          <ScheduleChip tone={mismatch ? "danger" : "gray"} shape="square">
                             {count.actual}/{count.minimum}
                           </ScheduleChip>
                         )}

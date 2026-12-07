@@ -19,7 +19,7 @@ export default function StaffingShortageDialog({ shortage, busy, error, onAllow,
   if (!shortage || busy) return null;
   return (
     <ScheduleConfirmDialog
-      title="최소 인원이 부족할 수 있어요"
+      title="근무 정원을 채우기 어려워요"
       description={
         shortage.days.length === 0 && shortage.nursesNeeded
           ? `지금 인원으로는 하루 필요 인원을 한 달 내내 채울 수 없어요. 간호사가 약 ${shortage.nursesNeeded}명 더 필요해요.`

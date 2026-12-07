@@ -44,12 +44,11 @@ export function toDay(date: string, today: string, holidays: Map<string, string>
 
 const COVERAGE_DUTIES: CoverageDuty[] = ["D", "E", "N"];
 
-export function countStaffingShortageDays(coverage: ApiCoverage[]): number | null {
+export function countStaffingMismatchDays(coverage: ApiCoverage[]): number | null {
   if (coverage.length === 0) return null;
   const days = new Set<string>();
-  for (const { date, actualCount, minimumCount } of coverage) {
-    if (minimumCount === undefined) return null;
-    if (actualCount < minimumCount) days.add(date);
+  for (const { date, actualCount, minimumCount, requiredCount } of coverage) {
+    if (actualCount !== (minimumCount ?? requiredCount)) days.add(date);
   }
   return days.size;
 }
@@ -185,7 +184,7 @@ function toSheet(
     rows: applyViolationFlags(rows, dates, violations),
     // 수간호사는 월간에서도 그날 인원을 보며 고친다.
     coverage: toCoverageStatuses(schedule.coverage, dates),
-    staffingShortageDays: countStaffingShortageDays(schedule.coverage),
+    staffingMismatchDays: countStaffingMismatchDays(schedule.coverage),
     issues: toIssues(violations),
     selectedCell: null,
     yearMonth: schedule.yearMonth,
@@ -273,7 +272,7 @@ export function getOfflineSheet(params: SchedulePageParams = {}): ScheduleSheetD
     days: dates.map((d) => toDay(d, today, new Map())),
     rows: [],
     coverage: null,
-    staffingShortageDays: null,
+    staffingMismatchDays: null,
     issues: [],
     selectedCell: null,
     yearMonth,

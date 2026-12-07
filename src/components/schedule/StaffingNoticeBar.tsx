@@ -1,31 +1,30 @@
 import ScheduleButton from "@/components/ui/ScheduleButton";
 
 type Props = {
-  shortageDays: number; // 하루 필요 인원을 못 채운 날 수. 0이면 인원 적정
+  mismatchDays: number;
   onClose: () => void;
 };
 
 // 자동 생성 직후 인원 적정성 알림 (11/17 미팅). 인원이 모자라면 규칙을 낮추는 대신 인원이 모자란다고 알린다.
-export default function StaffingNoticeBar({ shortageDays, onClose }: Props) {
-  const short = shortageDays > 0;
+export default function StaffingNoticeBar({ mismatchDays, onClose }: Props) {
+  const mismatch = mismatchDays > 0;
   return (
     <div
       role="status"
       className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[16px] px-4 py-2.5 ring-1 ring-inset print:hidden ${
-        short ? "bg-danger-soft ring-danger/20" : "bg-ok-soft ring-ok/20"
+        mismatch ? "bg-danger-soft ring-danger/20" : "bg-ok-soft ring-ok/20"
       }`}
     >
-      <p className={`text-[17px] font-bold ${short ? "text-danger" : "text-ok"}`}>
-        {short ? "최소 인원 미달" : "최소 인원 충족"}
+      <p className={`text-[17px] font-bold ${mismatch ? "text-danger" : "text-ok"}`}>
+        {mismatch ? "정원과 다른 날이 있어요" : "모든 교대의 정원을 맞췄어요"}
       </p>
       <p className="text-[16px] font-medium text-ink-sub">
-        {short
-          ? // "31일은"이라고 쓰면 31일(날짜)로 읽혀서 날 수임을 분명히 쓴다
-            `하루 필요 인원을 채우지 못한 날이 ${shortageDays}일이에요. 간호사를 더 등록하거나 병동 설정의 하루 필요 인원을 확인해 주세요.`
-          : "매일 D·E·N 최소 인원을 채웠어요."}
+        {mismatch
+          ? `배정이 정원과 다른 날이 ${mismatchDays}일이에요. 표 하단의 D·E·N 인원을 확인해 주세요.`
+          : "연차·교육을 유지하고, 근무가 배정되지 않은 칸은 OFF로 채웠어요."}
       </p>
       <div className="ml-auto flex items-center gap-2">
-        {short ? (
+        {mismatch ? (
           <ScheduleButton variant="neutral" size="xs" href="/ward-settings">
             병동 설정
           </ScheduleButton>

@@ -620,9 +620,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               {editor.saveError}
             </p>
           ) : null}
-          {staffingNotice && editor.staffingShortageDays !== null ? (
+          {staffingNotice && editor.staffingMismatchDays !== null ? (
             <StaffingNoticeBar
-              shortageDays={editor.staffingShortageDays}
+              mismatchDays={editor.staffingMismatchDays}
               onClose={() => setStaffingNotice(null)}
             />
           ) : null}

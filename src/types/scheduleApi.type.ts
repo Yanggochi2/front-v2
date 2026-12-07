@@ -144,6 +144,7 @@ export type ApiGenerationPreflight = {
   excessOffs: (ApiFixedCell & { name: string })[];
   dailyShortages: ApiDailyShortage[];
   nightShortage?: ApiNightShortage | null;
+  fixedStaffingExcess?: { date: string; dutyCode: "D" | "E" | "N"; assignedCount: number; requiredCount: number }[];
 };
 
 export type ApiGenerationStart = {

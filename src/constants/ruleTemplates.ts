@@ -31,6 +31,13 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
     defaultStrength: "REQUIRED",
   },
   {
+    code: "COVERAGE_EXCESS",
+    name: "듀티별 정원 초과 금지",
+    parts: ["날짜별 D·E·N 정원을 초과하면 근무표를 확정할 수 없어요."],
+    addable: false,
+    defaultStrength: "REQUIRED",
+  },
+  {
     code: "MAX_CONSECUTIVE_NIGHTS",
     name: "연속 나이트 제한",
     parts: ["연속 나이트 최대", { key: "max", unit: "일", min: 1, max: 31, defaultValue: 3 }],
