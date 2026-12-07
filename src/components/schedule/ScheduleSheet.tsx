@@ -23,6 +23,7 @@ import ScheduleBottomBar from "./ScheduleBottomBar";
 import StaffingNoticeBar from "./StaffingNoticeBar";
 import StaffingShortageDialog from "./StaffingShortageDialog";
 import OffConversionDialog from "./OffConversionDialog";
+import ScheduleOffReview from "./ScheduleOffReview";
 import ScheduleCellPopover from "./ScheduleCellPopover";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
@@ -139,6 +140,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
   const regenNotice = useRegenNotice(api.scheduleId);
   // 자동 생성 직후 인원 적정성 알림. 닫을 때까지 남는다
   const staffingNotice = useStaffingNotice(api.scheduleId, api.version);
+  const reviewGeneratedOffs = useStaffingNotice(api.scheduleId, api.version, true);
   useEffect(() => {
     if (!regenNotice) return;
     const clear = () => setRegenNotice(null);
@@ -626,6 +628,10 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               onClose={() => setStaffingNotice(null)}
             />
           ) : null}
+          {editable && editor.offReview.groups.length > 0 ? (
+            <ScheduleOffReview scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} review={editor.offReview}
+              autoOpen={reviewGeneratedOffs} disabled={editor.saving || generation.loading} />
+          ) : null}
           <div ref={gridAreaRef} className="relative min-h-0 flex-1 print:flex-none">
             <ScheduleGrid
               view={sheet.view}
@@ -794,8 +800,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
         onAllow={() => void generation.allowShortage()}
         onClose={generation.dismissShortage}
       />
-      <OffConversionDialog preview={generation.conversion} busy={generation.loading} error={generation.error}
-        onConfirm={() => void generation.approveConversion()} onClose={generation.dismissShortage} />
+      <OffConversionDialog preview={generation.conversion} scheduleId={api.scheduleId} yearMonth={sheet.yearMonth}
+        busy={generation.loading} error={generation.error}
+        onConfirm={(cells) => void generation.approveConversion(cells)} onClose={generation.dismissShortage} />
     </>
   );
 }

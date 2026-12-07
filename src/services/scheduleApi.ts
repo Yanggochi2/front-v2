@@ -185,6 +185,7 @@ function toSheet(
     // 수간호사는 월간에서도 그날 인원을 보며 고친다.
     coverage: toCoverageStatuses(schedule.coverage, dates),
     staffingMismatchDays: countStaffingMismatchDays(schedule.coverage),
+    excessOffGroups: schedule.excessOffGroups ?? [],
     issues: toIssues(violations),
     selectedCell: null,
     yearMonth: schedule.yearMonth,
@@ -273,6 +274,7 @@ export function getOfflineSheet(params: SchedulePageParams = {}): ScheduleSheetD
     rows: [],
     coverage: null,
     staffingMismatchDays: null,
+    excessOffGroups: [],
     issues: [],
     selectedCell: null,
     yearMonth,
@@ -396,17 +398,23 @@ type ApiStaffingRecommendation = {
   recommended: StaffingHint["recommended"];
   current: StaffingHint["current"];
   surplus: number;
+  surplusRecommended?: StaffingHint["recommended"];
 };
+
+export async function getScheduleStaffingHint(scheduleId: string, yearMonth: string): Promise<StaffingHint> {
+  const r = await apiRequest<ApiStaffingRecommendation>(`${SCHEDULES}/${scheduleId}/staffing-recommendation`);
+  const recommended = r.surplus < 0 ? r.recommended : (r.surplusRecommended ?? r.current);
+  return { yearMonth, recommended, current: r.current, surplus: r.surplus };
+}
 
 // 하루 필요 인원 추천 (#57). 다음 달 근무표가 있으면 다음 달, 없으면 이번 달 근무표로 계산한다.
 // 근무표가 없거나 불러오지 못하면 null (추천 없이 필요 인원만 고칠 수 있다).
-export async function getStaffingHint(): Promise<StaffingHint | null> {
+export async function getStaffingHint(forMonth?: string): Promise<StaffingHint | null> {
   const thisMonth = todayKst().yearMonth;
-  for (const yearMonth of [shiftMonth(thisMonth, 1), thisMonth]) {
+  for (const yearMonth of forMonth ? [forMonth] : [shiftMonth(thisMonth, 1), thisMonth]) {
     try {
       const schedule = await getScheduleByYearMonth(yearMonth);
-      const r = await apiRequest<ApiStaffingRecommendation>(`${SCHEDULES}/${schedule.id}/staffing-recommendation`);
-      return { yearMonth, recommended: r.recommended, current: r.current, surplus: r.surplus };
+      return await getScheduleStaffingHint(schedule.id, yearMonth);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) continue;
       return null;

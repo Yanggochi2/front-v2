@@ -1,5 +1,5 @@
 import type { DutyRole, NurseRole, StaffType } from "./nurses.type";
-import type { ScheduleStatus } from "./scheduleApi.type";
+import type { ApiOffReviewGroup, ScheduleStatus } from "./scheduleApi.type";
 
 // 근무표 화면 타입. 응답 필드는 백엔드 확정 후 결정 (TODO)
 // 10/26 계약(백엔드 docs/client-1026-api.md 4장)부터 수간호사가 종이 달력의 연차(AL)·교육/학회(ED)도 직접 넣는다.
@@ -67,6 +67,7 @@ export type ScheduleSheetData = {
   rows: ScheduleRow[];
   coverage: CoverageStatus[] | null; // 서버에 연결하지 못한 틀 화면이면 null
   staffingMismatchDays: number | null; // 최소 미달이나 정원 초과가 있는 날짜 수 (월 전체)
+  excessOffGroups: ApiOffReviewGroup[];
   // 작성 중 근무표의 규칙 위반(HARD). 병동 단위 위반(인원 미달 등)도 들어 있고, 0건이어야 확정할 수 있다.
   // 위반 목록을 받지 않는 상태(확정본·간호사 화면·서버 연결 실패)면 빈 배열
   issues: ScheduleIssue[];

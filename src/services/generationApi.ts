@@ -2,6 +2,7 @@ import { GENERATE_MAX_SECONDS, GENERATION_POLL_MS, GENERATION_STAGES } from "@/c
 import { ApiError, apiRequest } from "@/lib/apiClient";
 import type { GenerationFailure, GenerationProgress, GenerationStep } from "@/types/schedule.type";
 import type {
+  ApprovedOffReview,
   ApiFixedCell,
   ApiGenerationPreflight,
   ApiGenerationJob,
@@ -115,7 +116,7 @@ export async function startGenerationForMonth(
   idempotencyKey: string,
   keepEntered = false,
   allowShortage = false,
-  approved?: ApiGenerationPreflight,
+  approved?: ApprovedOffReview,
 ): Promise<ApiGenerationJob> {
   let schedule: ApiSchedule;
   try {
@@ -128,18 +129,19 @@ export async function startGenerationForMonth(
     throw new ApiError(409, { code: "SCHEDULE_CONFIRMED", message: "확정된 근무표는 확정을 취소한 뒤 다시 짤 수 있어요." });
   }
   const fixedCells = keepEntered ? enteredCells(schedule) : [];
-  const preview = approved ?? (fixedCells.length ? await apiRequest<ApiGenerationPreflight>(
+  const preview = !approved && fixedCells.length ? await apiRequest<ApiGenerationPreflight>(
     `/wards/me/schedules/${schedule.id}/generation-preflight`, { method: "POST", body: { fixedCells } },
-  ) : null);
-  if (preview && preview.baseVersion !== schedule.version) {
+  ) : null;
+  const baseVersion = approved?.baseVersion ?? preview?.baseVersion ?? schedule.version;
+  if (baseVersion !== schedule.version) {
     throw new ApiError(409, { code: "VERSION_CONFLICT", message: "근무표가 변경됐어요. 최신 상태에서 다시 시도해 주세요." });
   }
   if (!approved && preview?.excessOffs.length && !preview.fixedStaffingExcess?.length) {
     throw new ApiError(422, { code: "EXCESS_OFF_CONFIRMATION", message: "초과 OFF를 연차로 바꿀까요?", details: preview });
   }
   return startGeneration(schedule.id, {
-    fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage, baseVersion: preview?.baseVersion ?? schedule.version,
-    convertToAnnualLeave: approved?.excessOffs.map(({ nurseId, date }) => ({ nurseId, date })),
+    fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage, baseVersion,
+    convertToAnnualLeave: approved?.cells,
   }, idempotencyKey);
 }
 

@@ -22,7 +22,7 @@ export function setStaffingNotice(next: StaffingNotice | null) {
   listeners.forEach((l) => l());
 }
 
-export function useStaffingNotice(scheduleId: string, version: number): boolean {
+export function useStaffingNotice(scheduleId: string, version: number, exactVersion = false): boolean {
   const notice = useSyncExternalStore(subscribe, () => current, () => null);
-  return notice !== null && notice.scheduleId === scheduleId && version >= notice.version;
+  return notice !== null && notice.scheduleId === scheduleId && (exactVersion ? version === notice.version : version >= notice.version);
 }
