@@ -6,6 +6,7 @@ import ScheduleButton from "@/components/ui/ScheduleButton";
 import ScheduleToggle from "@/components/ui/ScheduleToggle";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { useSubmit } from "@/hooks/useSubmit";
+import { ACKNOWLEDGEABLE_HARD_RULES } from "@/constants/schedule.constants";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
 import type { ApiViolation, ScheduleStatus } from "@/types/scheduleApi.type";
 import ConfirmScheduleWarnings from "./ConfirmScheduleWarnings";
@@ -35,7 +36,7 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
   const [dialog, setDialog] = useState<{ kind: DialogKind; key: string } | null>(null);
   const [keepEntered, setKeepEntered] = useState(keepEnteredDefault);
   const [preview, setPreview] = useState<{
-    key: string; version: number; emptyCount: number; warnings: ApiViolation[]; staffing: ApiViolation[];
+    key: string; version: number; emptyCount: number; warnings: ApiViolation[]; staffing: ApiViolation[]; offOver: ApiViolation[];
   } | null>(null);
   const confirmation = preview?.key === dialog?.key ? preview : null;
   const offline = scheduleId === "";
@@ -52,12 +53,17 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
       const [schedule, warnings, hard] = await Promise.all([
         getScheduleById(scheduleId), getAllViolations(scheduleId, "SOFT"), getAllViolations(scheduleId, "HARD"),
       ]);
+      // OFF 과다 메시지에는 이름이 없어 근무표의 간호사 이름을 붙인다
+      const names = new Map(schedule.nurses.map((n) => [n.id, n.name]));
       setPreview({
         key,
         version: schedule.version,
         emptyCount: schedule.cells.filter((cell) => cell.dutyCode === null && cell.editable).length,
         warnings,
         staffing: hard.filter((violation) => violation.ruleCode === "COVERAGE"),
+        offOver: hard
+          .filter((violation) => violation.ruleCode === "OFF_TARGET")
+          .map((violation) => ({ ...violation, message: `${names.get(violation.nurseId ?? "") ?? "간호사"} · ${violation.message}` })),
       });
     });
   }
@@ -69,7 +75,8 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
         ? confirmSchedule(scheduleId, {
             baseVersion: confirmation.version,
             acknowledgedSoftViolationIds: confirmation.warnings.map((v) => v.id),
-            acknowledgedStaffingViolationIds: confirmation.staffing.map((v) => v.id),
+            // 확인 가능한 필수 위반(인원 미달 + OFF 과다)을 모두 보낸다. 하나라도 빠지면 서버가 WARNINGS_CHANGED로 막는다
+            acknowledgedStaffingViolationIds: [...confirmation.staffing, ...confirmation.offOver].map((v) => v.id),
           }, dialog.key)
         : cancelScheduleConfirmation(scheduleId, { reason }),
     );
@@ -115,7 +122,7 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
         <ScheduleConfirmDialog
           title="근무표를 확정할까요?"
           description="확정하면 공유 링크를 만들어 간호사들에게 보여 줄 수 있어요. 확정한 뒤에는 고칠 수 없고, 고치려면 확정을 취소해야 해요."
-          confirmLabel={confirmation && (confirmation.emptyCount || confirmation.warnings.length || confirmation.staffing.length) ? "경고 확인 후 확정" : "확정하기"}
+          confirmLabel={confirmation && (confirmation.emptyCount || confirmation.warnings.length || confirmation.staffing.length || confirmation.offOver.length) ? "경고 확인 후 확정" : "확정하기"}
           busy={loading}
           confirmDisabled={!confirmation || saving}
           error={error}
@@ -123,7 +130,7 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
           onClose={() => setDialog(null)}
         >
           {confirmation ? (
-            <ConfirmScheduleWarnings emptyCount={confirmation.emptyCount} warnings={confirmation.warnings} staffing={confirmation.staffing} />
+            <ConfirmScheduleWarnings emptyCount={confirmation.emptyCount} warnings={confirmation.warnings} staffing={confirmation.staffing} offOver={confirmation.offOver} />
           ) : null}
         </ScheduleConfirmDialog>
       ) : null}

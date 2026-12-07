@@ -18,9 +18,11 @@ type Props = {
   emptyCount: number;
   warnings: ApiViolation[];
   staffing: ApiViolation[];
+  // 목표보다 OFF가 많은 간호사 (OFF_TARGET 필수 위반). 메시지 앞에 이름을 붙여 받는다
+  offOver?: ApiViolation[];
 };
 
-export default function ConfirmScheduleWarnings({ emptyCount, warnings, staffing }: Props) {
+export default function ConfirmScheduleWarnings({ emptyCount, warnings, staffing, offOver = [] }: Props) {
   const shortages = [...staffing];
   const groups = new Map<string, ApiViolation[]>();
   for (const warning of warnings) {
@@ -38,13 +40,17 @@ export default function ConfirmScheduleWarnings({ emptyCount, warnings, staffing
 
   return (
     <>
-      {shortages.length > 0 || emptyCount > 0 ? (
+      {shortages.length > 0 || offOver.length > 0 || emptyCount > 0 ? (
         <div className="space-y-2 rounded-[14px] bg-danger-soft p-4 text-sm text-danger">
           {shortages.length > 0 ? (
             <WarningDetails
               label={`인원 미달 ${shortages.length}건${shortageDays ? ` · ${shortageDays}일` : ""}`}
               entries={shortages}
             />
+          ) : null}
+          {offOver.length > 0 ? (
+            // 오프를 몰아 신청하면 연속 근무 상한 때문에 OFF 목표를 정확히 맞출 수 없다. 더 쉬는 쪽이라 확인 후 확정한다
+            <WarningDetails label={`OFF 과다 ${offOver.length}명 · 목표보다 더 쉬어요`} entries={offOver} />
           ) : null}
           {emptyCount > 0 ? <p className="font-bold">미배정 {emptyCount}칸</p> : null}
           <p>그대로 확정하면 위 상태로 공유할 수 있어요. 먼저 보완하려면 근무표로 돌아가 주세요.</p>
