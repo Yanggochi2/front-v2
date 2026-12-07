@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import StaffStepper from "@/components/onboarding/StaffStepper";
 import AdminButton from "@/components/ui/AdminButton";
@@ -23,6 +24,7 @@ const DEFAULT: Staff = { ...REQUIRED_STAFF_PER_DAY };
 
 // 병동 설정의 하루 필요 인원. ＋/－로 고치고 저장한다. 고치지 않으면 병동에 저장된 값(새 병동은 기본 7·5·5)을 쓴다.
 export default function RequiredStaffSection({ initial }: { initial: Staff }) {
+  const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [staff, setStaff] = useState(initial);
   const [done, setDone] = useState(false);
@@ -54,7 +56,10 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
       setStaff(result);
     });
     // 저장된 필요 인원이 바뀌면 남는·모자란 근무일도 바뀐다
-    if (ok) setHintVersion((v) => v + 1);
+    if (ok) {
+      setHintVersion((v) => v + 1);
+      router.refresh();
+    }
     setDone(ok);
   }
 
@@ -69,7 +74,7 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
         <StaffingHintBox hint={hint} staff={staff} onApply={change} />
       ) : null}
       <p className="text-[16px] leading-normal font-medium text-ink-sub">
-        근무표의 인원 검사와 자동 생성에 이 값을 써요. 기본값은 D {DEFAULT.D} · E {DEFAULT.E} · N {DEFAULT.N}이에요.
+        근무표에 표시하는 기본 최소 인원이에요. 날짜별 인원을 저장한 칸에는 그날 값을 써요. 기본값은 D {DEFAULT.D} · E {DEFAULT.E} · N {DEFAULT.N}이에요.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <AdminButton onClick={() => change(DEFAULT)} disabled={loading || same(staff, DEFAULT)}>
@@ -82,9 +87,12 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
           {loading ? "저장 중…" : "저장"}
         </AdminButton>
         {done && !changed ? (
-          <p role="status" className="text-[16px] font-medium text-ink-sub">
-            저장했어요
-          </p>
+          <>
+            <p role="status" className="text-[16px] font-medium text-ink-sub">
+              최소 인원을 저장했어요. 기존 배정을 새 기준으로 바꾸려면 근무표에서 자동 생성을 실행해 주세요.
+            </p>
+            <AdminButton href="/schedule?view=month">근무표 확인</AdminButton>
+          </>
         ) : null}
       </div>
       {empty ? (
