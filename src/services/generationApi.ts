@@ -134,7 +134,7 @@ export async function startGenerationForMonth(
   if (preview && preview.baseVersion !== schedule.version) {
     throw new ApiError(409, { code: "VERSION_CONFLICT", message: "근무표가 변경됐어요. 최신 상태에서 다시 시도해 주세요." });
   }
-  if (!approved && preview?.excessOffs.length) {
+  if (!approved && preview?.excessOffs.length && !preview.fixedStaffingExcess?.length) {
     throw new ApiError(422, { code: "EXCESS_OFF_CONFIRMATION", message: "초과 OFF를 연차로 바꿀까요?", details: preview });
   }
   return startGeneration(schedule.id, {

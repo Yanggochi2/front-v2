@@ -74,7 +74,7 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
         <StaffingHintBox hint={hint} staff={staff} onApply={change} />
       ) : null}
       <p className="text-[16px] leading-normal font-medium text-ink-sub">
-        근무표에 표시하는 기본 최소 인원이에요. 날짜별 인원을 저장한 칸에는 그날 값을 써요. 기본값은 D {DEFAULT.D} · E {DEFAULT.E} · N {DEFAULT.N}이에요.
+        날짜별로 따로 지정한 값이 없으면 이 정원을 적용해요. 기본값은 D {DEFAULT.D} · E {DEFAULT.E} · N {DEFAULT.N}이에요.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <AdminButton onClick={() => change(DEFAULT)} disabled={loading || same(staff, DEFAULT)}>
@@ -89,7 +89,7 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
         {done && !changed ? (
           <>
             <p role="status" className="text-[16px] font-medium text-ink-sub">
-              최소 인원을 저장했어요. 기존 배정을 새 기준으로 바꾸려면 근무표에서 자동 생성을 실행해 주세요.
+              정원을 저장했어요. 기존 배정을 새 기준으로 바꾸려면 근무표에서 자동 생성을 실행해 주세요.
             </p>
             <AdminButton href="/schedule?view=month">근무표 확인</AdminButton>
           </>

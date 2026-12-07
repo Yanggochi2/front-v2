@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/apiClient";
-import { applyViolationFlags, countStaffingShortageDays, forceScheduleOffs, patchScheduleCells, toCoverageStatuses, toIssues } from "@/services/scheduleApi";
+import { applyViolationFlags, countStaffingMismatchDays, forceScheduleOffs, patchScheduleCells, toCoverageStatuses, toIssues } from "@/services/scheduleApi";
 import type { ApiCellBulkPatchResult, ApiSchedule } from "@/types/scheduleApi.type";
 import type { CoverageStatus, DutyCode, EditableDutyCode, ScheduleRow, ScheduleSheetData } from "@/types/schedule.type";
 
@@ -32,7 +32,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   const api = sheet.api;
   const [rows, setRows] = useState<ScheduleRow[]>(sheet.rows);
   const [coverage, setCoverage] = useState<CoverageStatus[] | null>(sheet.coverage);
-  const [staffingShortageDays, setStaffingShortageDays] = useState(sheet.staffingShortageDays);
+  const [staffingMismatchDays, setStaffingMismatchDays] = useState(sheet.staffingMismatchDays);
   const [issues, setIssues] = useState(sheet.issues);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [future, setFuture] = useState<HistoryItem[]>([]);
@@ -64,7 +64,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     if (res.version < versionRef.current) return;
     versionRef.current = res.version;
     setCoverage((prev) => (prev ? toCoverageStatuses(res.coverage, api.dates) : prev));
-    setStaffingShortageDays(countStaffingShortageDays(res.coverage));
+    setStaffingMismatchDays(countStaffingMismatchDays(res.coverage));
   }
 
   // 칸 수정과 강제 OFF 응답에는 변경 뒤의 위반도 들어 있다.
@@ -195,7 +195,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     rows,
     coverage,
     applyCoverage,
-    staffingShortageDays,
+    staffingMismatchDays,
     issues,
     saveError,
     saving: pendingWrites > 0,

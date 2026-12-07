@@ -80,12 +80,12 @@ export default function DailyStaffingButton({ scheduleId, yearMonth, disabled, o
       <ScheduleButton variant="neutral" size="xs" onClick={show} disabled={disabled}>날짜별 인원</ScheduleButton>
       {open && !generation.loading && !generation.shortage ? (
         <ScheduleConfirmDialog
-          title="날짜별 최소 인원"
-          description="선택한 날짜의 최소 인원을 저장합니다. 빈 항목에는 병동 기본값을 적용합니다. 저장한 뒤 해당 날짜의 실제 배정을 다시 짤 수 있어요."
+          title="날짜별 근무 정원"
+          description="선택한 날짜의 D·E·N 정원을 저장해요. 빈 항목에는 병동 기본값을 적용해요. 다시 배치하면 정원을 넘는 간호사는 OFF가 돼요."
           busy={loading}
           confirmDisabled={!schedule || !dates.includes(date) || invalid}
           error={error ?? generation.error}
-          confirmLabel="최소 인원 저장"
+          confirmLabel="정원 저장"
           onConfirm={save}
           onClose={close}
         >
@@ -112,10 +112,10 @@ export default function DailyStaffingButton({ scheduleId, yearMonth, disabled, o
           </fieldset>
           {savedDate && savedCoverage ? (
             <div role="status" className="rounded-[14px] bg-canvas p-4 text-sm text-ink">
-              <p className="font-bold">{dateLabel(savedDate)} 최소 인원을 저장했어요.</p>
+              <p className="font-bold">{dateLabel(savedDate)} 정원을 저장했어요.</p>
               <ul className="mt-2 space-y-1">
                 {savedCoverage.map(({ dutyCode, actualCount, minimumCount, requiredCount }) => (
-                  <li key={dutyCode}>{dutyCode} 최소 {minimumCount ?? requiredCount}명 · 실제 배정 {actualCount}명</li>
+                  <li key={dutyCode}>{dutyCode} 정원 {minimumCount ?? requiredCount}명 · 실제 배정 {actualCount}명</li>
                 ))}
               </ul>
             </div>
