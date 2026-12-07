@@ -92,7 +92,8 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
   return (
     <div onScroll={onScroll} className="absolute inset-0 overflow-auto rounded-[16px] border border-line print:static print:overflow-visible print:rounded-none">
       {/* 시트 전체가 화면 안에 들어오도록 표를 영역 크기에 맞춘다. 영역이 너무 작을 때만 안에서 스크롤한다. */}
-      <table style={{ height: `min(100%, ${tableMaxPx}px)` }} className={`w-full table-fixed border-separate border-spacing-0 ${picked || onRangePointer ? "select-none" : ""}`}>
+      <table style={{ height: `min(100%, ${tableMaxPx}px)`, "--schedule-min-width": `${224 + days.length * (isMonth ? 30 : 72)}px` } as React.CSSProperties}
+        className={`w-full min-w-(--schedule-min-width) table-fixed border-separate border-spacing-0 print:min-w-0 ${picked || onRangePointer ? "select-none" : ""}`}>
         <thead>
           <tr>
             <th
@@ -309,11 +310,12 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                   </th>
                   {coverage.map((c, i) => {
                     const count = c.counts[duty];
-                    const short = !!count && count.actual < count.required;
+                    const short = !!count && count.actual < count.minimum;
+                    const belowTarget = !!count && count.actual < count.required;
                     return (
                       <td
                         key={days[i].date}
-                        title={count ? `${duty} ${count.actual}명 / 필요 ${count.required}명` : undefined}
+                        title={count ? `${duty} 실제 ${count.actual}명 · 최소 ${count.minimum}명 · 적정 ${count.required}명` : undefined}
                         className={`sticky z-10 border-r border-b border-line text-center transition-colors ${rowCls} ${
                           spotCol === i ? "bg-danger-soft" : days[i].isToday ? "bg-primary-soft" : "bg-white"
                         }`}
@@ -328,7 +330,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                               `${count.actual}/${count.required}`.length >= 5
                                 ? "px-0.5 text-[12px] leading-[18px] tracking-[-0.04em]"
                                 : "px-1.5 text-[15px] leading-[20px] [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px]"
-                            } ${short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : "text-ink-mute"}`}
+                            } ${short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : belowTarget ? "text-primary" : "text-ink-mute"}`}
                           >
                             {count.actual}/{count.required}
                           </span>
@@ -366,7 +368,7 @@ function RemainingOff({ row }: { row: ScheduleRow }) {
     : `OFF ${offs}개 넣음 · 목표 ${row.offTarget}개`;
   return (
     <span title={title} className={offs > row.offTarget ? "text-danger" : ""}>
-      {Math.max(row.offTarget - offs, 0)}
+      {offs > row.offTarget ? `초과 ${offs - row.offTarget}` : row.offTarget - offs}
       {carry > 0 ? <sup className="ml-px text-[11px] font-bold text-primary">+{carry}</sup> : null}
     </span>
   );

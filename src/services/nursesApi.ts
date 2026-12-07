@@ -95,6 +95,10 @@ export function downloadNurseImportTemplate(): Promise<Blob> {
   return apiRequestBlob(`${NURSES_PATH}/import-template.xlsx`);
 }
 
+export function downloadNurseRoster(includeRetired: boolean): Promise<Blob> {
+  return apiRequestBlob(`${NURSES_PATH}/export.xlsx`, { query: { includeRetired } });
+}
+
 // 엑셀 일괄 등록. 한 행이라도 잘못되면 422 INVALID_NURSE_EXCEL로 아무도 등록되지 않는다 (details.errors에 행별 오류).
 export async function importNursesXlsx(file: File): Promise<number> {
   const formData = new FormData();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import ScheduleButton from "@/components/ui/ScheduleButton";
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
   // 있으면 사유 입력칸을 보여 주고 비어 있으면 진행하지 않는다
   reasonLabel?: string;
   busy: boolean;
+  confirmDisabled?: boolean;
   error: string | null;
   onConfirm: (reason: string) => void;
   onClose: () => void;
@@ -23,12 +24,14 @@ export default function ScheduleConfirmDialog({
   confirmLabel,
   reasonLabel,
   busy,
+  confirmDisabled,
   error,
   onConfirm,
   onClose,
   children,
 }: Props) {
   const [reason, setReason] = useState("");
+  const titleId = useId();
   const needsReason = reasonLabel !== undefined;
 
   useEffect(() => {
@@ -42,10 +45,10 @@ export default function ScheduleConfirmDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="schedule-confirm-title"
-        className="flex w-[480px] flex-col gap-4 rounded-[28px] bg-white p-8 shadow-pop"
+        aria-labelledby={titleId}
+        className="flex max-h-[calc(100dvh-2rem)] w-[min(480px,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto rounded-[28px] bg-white p-6 shadow-pop sm:p-8"
       >
-        <h2 id="schedule-confirm-title" className="text-[24px] font-bold text-ink">
+        <h2 id={titleId} className="text-[24px] font-bold text-ink">
           {title}
         </h2>
         <p className="text-[17px] font-medium text-ink-sub">{description}</p>
@@ -74,7 +77,7 @@ export default function ScheduleConfirmDialog({
             variant="primary"
             size="sm"
             onClick={() => onConfirm(reason.trim())}
-            disabled={busy || (needsReason && reason.trim() === "")}
+            disabled={busy || confirmDisabled || (needsReason && reason.trim() === "")}
           >
             {confirmLabel}
           </ScheduleButton>

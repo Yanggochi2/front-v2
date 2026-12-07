@@ -3,6 +3,7 @@ import { ApiError, apiRequest } from "@/lib/apiClient";
 import type { GenerationFailure, GenerationProgress, GenerationStep } from "@/types/schedule.type";
 import type {
   ApiFixedCell,
+  ApiGenerationPreflight,
   ApiGenerationJob,
   ApiGenerationPartialApply,
   ApiGenerationStart,
@@ -101,7 +102,7 @@ export async function settleGeneration(
 // 연차·교육(AL·ED)은 넣지 않아도 서버가 항상 남긴다 (10/26 계약 4장).
 function enteredCells(schedule: ApiSchedule): ApiFixedCell[] {
   return schedule.cells
-    .filter((c) => c.dutyCode !== null && c.dutyCode !== "AL" && c.dutyCode !== "ED")
+    .filter((c) => c.editable && c.dutyCode !== null && c.dutyCode !== "AL" && c.dutyCode !== "ED")
     .map((c) => ({ nurseId: c.nurseId, date: c.date }));
 }
 
@@ -114,6 +115,7 @@ export async function startGenerationForMonth(
   idempotencyKey: string,
   keepEntered = false,
   allowShortage = false,
+  approved?: ApiGenerationPreflight,
 ): Promise<ApiGenerationJob> {
   let schedule: ApiSchedule;
   try {
@@ -126,7 +128,19 @@ export async function startGenerationForMonth(
     throw new ApiError(409, { code: "SCHEDULE_CONFIRMED", message: "확정된 근무표는 확정을 취소한 뒤 다시 짤 수 있어요." });
   }
   const fixedCells = keepEntered ? enteredCells(schedule) : [];
-  return startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage }, idempotencyKey);
+  const preview = approved ?? (fixedCells.length ? await apiRequest<ApiGenerationPreflight>(
+    `/wards/me/schedules/${schedule.id}/generation-preflight`, { method: "POST", body: { fixedCells } },
+  ) : null);
+  if (preview && preview.baseVersion !== schedule.version) {
+    throw new ApiError(409, { code: "VERSION_CONFLICT", message: "근무표가 변경됐어요. 최신 상태에서 다시 시도해 주세요." });
+  }
+  if (!approved && preview?.excessOffs.length) {
+    throw new ApiError(422, { code: "EXCESS_OFF_CONFIRMATION", message: "초과 OFF를 연차로 바꿀까요?", details: preview });
+  }
+  return startGeneration(schedule.id, {
+    fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage, baseVersion: preview?.baseVersion ?? schedule.version,
+    convertToAnnualLeave: approved?.excessOffs.map(({ nurseId, date }) => ({ nurseId, date })),
+  }, idempotencyKey);
 }
 
 // 고른 칸만 다시 짠다 (11/16 미팅). 고른 칸을 뺀 나머지 근무는 모두 그대로 두도록 고정해서 보낸다.
@@ -147,7 +161,8 @@ export async function startGenerationForCells(
   const before = new Map(schedule.cells.map((c) => [`${c.nurseId}|${c.date}`, c.dutyCode]));
   // 골라서 다시 짜기도 같은 API라 인원이 모자란 달에는 allowShortage가 필요하다
   const job = await waitForGeneration(
-    await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage }, idempotencyKey),
+    await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage,
+      baseVersion: schedule.version }, idempotencyKey),
   );
   if (job.status !== "SUCCEEDED") return { job, changed: null };
   try {

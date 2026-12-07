@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import RnFilterChip from "@/components/ui/RnFilterChip";
+import ScheduleButton from "@/components/ui/ScheduleButton";
 import ScheduleSegmented from "@/components/ui/ScheduleSegmented";
+import { useSubmit } from "@/hooks/useSubmit";
+import { downloadNurseRoster } from "@/services/nursesApi";
 import type { DutyRole, Nurse, StaffType } from "@/types/nurses.type";
 import { DUTY_ROLE_LABEL, PRECEPTOR_LABEL, STAFF_TYPE_LABEL } from "@/constants/nurses.constants";
 import { compareNurses, type NurseSortKey } from "@/lib/nurseSort";
@@ -36,6 +39,18 @@ export default function NursesBoard({ items }: { items: Nurse[] }) {
   const [role, setRole] = useState<RoleFilter>("ALL");
   const [staff, setStaff] = useState<StaffFilter>("ALL");
   const [includeRetired, setIncludeRetired] = useState(false);
+  const { loading, error, submit } = useSubmit();
+
+  async function exportRoster() {
+    await submit(async () => {
+      const url = URL.createObjectURL(await downloadNurseRoster(includeRetired));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "간호인력-명단.xlsx";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  }
 
   const pool = items.filter((n) => includeRetired || n.status !== "RETIRED");
   const staffCount = (f: StaffFilter) => pool.filter((n) => matchesStaff(n, f)).length;
@@ -69,12 +84,16 @@ export default function NursesBoard({ items }: { items: Nurse[] }) {
             </RnFilterChip>
           ))}
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
           <RnFilterChip selected={includeRetired} onClick={() => setIncludeRetired((v) => !v)}>
             {includeRetired ? "퇴사자 숨기기" : `퇴사자 보기 ${retiredCount}`}
           </RnFilterChip>
+          <ScheduleButton variant="neutral" size="sm" disabled={loading} onClick={exportRoster}>
+            {loading ? "내보내는 중…" : "명단 내보내기"}
+          </ScheduleButton>
         </div>
       </div>
+      {error ? <p role="alert" className="text-danger">{error}</p> : null}
       <NursesTable items={visible} />
     </>
   );

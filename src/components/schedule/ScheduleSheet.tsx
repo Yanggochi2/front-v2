@@ -15,11 +15,13 @@ import { compareNurses } from "@/lib/nurseSort";
 import type { EditableDutyCode, ScheduleIssue, ScheduleRowSort, ScheduleSheetData, ScheduleView } from "@/types/schedule.type";
 import type { ScheduleStatus } from "@/types/scheduleApi.type";
 import ForcedOffBar from "./ForcedOffBar";
+import DailyStaffingButton from "./DailyStaffingButton";
 import GenerationOverlay from "./GenerationOverlay";
 import PartialRegenBar from "./PartialRegenBar";
 import ScheduleBottomBar from "./ScheduleBottomBar";
 import StaffingNoticeBar from "./StaffingNoticeBar";
 import StaffingShortageDialog from "./StaffingShortageDialog";
+import OffConversionDialog from "./OffConversionDialog";
 import ScheduleCellPopover from "./ScheduleCellPopover";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
@@ -311,6 +313,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
   }, [pickMode]);
 
   function submitPartialRegen() {
+    if (editor.saving) return;
     const cells = [...picked.values()].map(({ row, col }) => ({ nurseId: rows[row].nurseKey, date: api.dates[col] }));
     void generation.startCells(sheet.yearMonth, api.scheduleId, cells);
   }
@@ -556,8 +559,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                 <ScheduleSegmented options={weekOptions} value={String(sheet.activeWeek)} ariaLabel="주 선택" itemClassName="w-14" />
               )}
             </div>
-            <div className="ml-auto flex items-center gap-3 print:hidden">
-              {editable ? (
+            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3 print:hidden">
+              {editable ? <DailyStaffingButton scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} disabled={editor.saving} /> : null}
+              {editable && !editor.saving ? (
                 <ScheduleImportButton
                   scheduleId={api.scheduleId}
                   monthLabel={`${Number(sheet.yearMonth.slice(5))}월`}
@@ -575,11 +579,11 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                 scheduleId={api.scheduleId}
                 yearMonth={sheet.yearMonth}
                 status={api.status}
-                hardViolationCount={editor.issues.length}
+                saving={editor.saving}
+                hardViolationCount={editor.issues.filter((issue) => issue.ruleCode !== "COVERAGE").length}
                 // 간호사가 없는 위반 = 그날 인원 부족 같은 병동 위반
                 staffShortage={editor.issues.some((i) => !i.nurseKey)}
-                // 넣어 둔 근무가 있고 빈 칸이 남아 있으면, 다시 짤 때 넣어 둔 칸을 지키는 쪽을 기본으로 한다
-                keepEnteredDefault={api.hasEnteredCells && api.hasEmptyCells}
+                keepEnteredDefault={api.hasEnteredCells || rows.some((row) => row.cells.some((cell) => cell.duty !== null))}
               />
             </div>
           </div>
@@ -604,6 +608,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               onSortChange={setSort}
             />
           </div>
+          {editor.saving ? <p role="status" className="text-sm text-ink-sub print:hidden">근무표 저장 중…</p> : null}
           {editor.saveError ? (
             <p role="alert" className="text-[16px] font-bold text-danger">
               {editor.saveError}
@@ -668,7 +673,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                     variant="brand"
                     size="sm"
                     onClick={() => generation.start(sheet.yearMonth)}
-                    disabled={generation.loading}
+                    disabled={generation.loading || editor.saving}
                   >
                     {generation.loading ? "만드는 중…" : "자동 생성"}
                   </ScheduleButton>
@@ -759,6 +764,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
         onAllow={() => void generation.allowShortage()}
         onClose={generation.dismissShortage}
       />
+      <OffConversionDialog preview={generation.conversion} busy={generation.loading} error={generation.error}
+        onConfirm={() => void generation.approveConversion()} onClose={generation.dismissShortage} />
     </>
   );
 }

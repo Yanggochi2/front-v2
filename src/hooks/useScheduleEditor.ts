@@ -36,9 +36,17 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [future, setFuture] = useState<HistoryItem[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [pendingWrites, setPendingWrites] = useState(0);
   const versionRef = useRef(api.version);
   // 빠르게 연속으로 고쳐도 baseVersion이 어긋나지 않게 저장을 한 줄로 세운다.
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+
+  useEffect(() => {
+    if (pendingWrites === 0) return;
+    const preventUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", preventUnload);
+    return () => window.removeEventListener("beforeunload", preventUnload);
+  }, [pendingWrites]);
 
   function writeCells(changes: CellChange[], pick: "prev" | "next") {
     const byRow = new Map<number, Map<number, DutyCode | null>>();
@@ -62,6 +70,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
 
   // 요청을 저장 줄 맨 뒤에 세운다. 성공하면 true, 실패하면 안내 문구를 띄우고 false.
   function enqueue(send: (baseVersion: number) => Promise<ApiCellBulkPatchResult>): Promise<boolean> {
+    setPendingWrites((count) => count + 1);
     const job = queueRef.current.then(async () => {
       try {
         applyResult(await send(versionRef.current));
@@ -69,6 +78,8 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
       } catch (e) {
         setSaveError(saveErrorOf(e));
         return false;
+      } finally {
+        setPendingWrites((count) => count - 1);
       }
     });
     queueRef.current = job;
@@ -178,6 +189,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     coverage,
     issues,
     saveError,
+    saving: pendingWrites > 0,
     canUndo: api.editable && history.length > 0,
     canRedo: api.editable && future.length > 0,
     setDuty,
