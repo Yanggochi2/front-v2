@@ -90,6 +90,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
   const router = useRouter();
   const editor = useScheduleEditor(sheet);
   const { rows, setDuty } = editor;
+  const [offDetailsKey, setOffDetailsKey] = useState<string | null>(null);
+  const offDetails = rows.find((row) => row.nurseKey === offDetailsKey);
   const [brush, setBrush] = useState<EditableDutyCode | null>(null);
   // 칸 고르기 모드(강제 OFF 지정 · 골라서 다시 짜기)와 고른 칸 ("행 index:열" → 위치). 칸 바꾸기(브러시)와 동시에 켜지지 않는다.
   const [pickMode, setPickMode] = useState<PickMode | null>(null);
@@ -638,6 +640,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               range={range}
               onRangePointer={rangeActive ? handleRangePointer : undefined}
               onCellClick={editable ? handleCellClick : undefined}
+              onOffDetails={setOffDetailsKey}
               onScroll={closePopover}
             />
             {checkOnly && gridRows.length === 0 ? (
@@ -745,6 +748,30 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
           onConfirm={confirmClearAll}
           onClose={() => setClearAllOpen(false)}
         />
+      ) : null}
+      {offDetails?.offAffiliation && offDetails.offTarget !== undefined ? (
+        <ScheduleConfirmDialog
+          title={`${offDetails.name} OFF 산정 근거`}
+          description="교대 간호사의 기본 OFF 목표는 이번 달 소속 일수에 비례해 계산합니다. 주간 고정 근무, 나이트 전담, 휴직에는 각자의 근무 기준을 적용합니다."
+          busy={false}
+          error={null}
+          onClose={() => setOffDetailsKey(null)}
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[14px] bg-canvas p-4 text-[16px] text-ink">
+            <dt className="font-bold">소속 시작일</dt><dd>{offDetails.offAffiliation.start}</dd>
+            {offDetails.offAffiliation.end ? (
+              <><dt className="font-bold">소속 종료일</dt><dd>{offDetails.offAffiliation.end}</dd></>
+            ) : null}
+            <dt className="font-bold">이번 달 소속</dt><dd>{offDetails.offAffiliation.days}일 / {offDetails.offAffiliation.monthDays}일</dd>
+            {offDetails.offAffiliation.wardTarget !== undefined ? (
+              <><dt className="font-bold">병동 월 기준</dt><dd>{offDetails.offAffiliation.wardTarget}개</dd></>
+            ) : null}
+            <dt className="font-bold">이번 달 OFF 목표</dt><dd>{offDetails.offTarget}개</dd>
+            {(offDetails.offCarry ?? 0) > 0 ? (
+              <><dt className="font-bold">지난달 이월 OFF</dt><dd>{offDetails.offCarry}개</dd></>
+            ) : null}
+          </dl>
+        </ScheduleConfirmDialog>
       ) : null}
       {popover ? (
         <ScheduleCellPopover

@@ -8,6 +8,7 @@ import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { useSubmit } from "@/hooks/useSubmit";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
 import type { ApiViolation, ScheduleStatus } from "@/types/scheduleApi.type";
+import ConfirmScheduleWarnings from "./ConfirmScheduleWarnings";
 import GenerationOverlay from "./GenerationOverlay";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import StaffingShortageDialog from "./StaffingShortageDialog";
@@ -114,34 +115,15 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
         <ScheduleConfirmDialog
           title="근무표를 확정할까요?"
           description="확정하면 공유 링크를 만들어 간호사들에게 보여 줄 수 있어요. 확정한 뒤에는 고칠 수 없고, 고치려면 확정을 취소해야 해요."
-          confirmLabel={confirmation && (confirmation.warnings.length || confirmation.staffing.length) ? "경고 확인 후 확정" : "확정하기"}
+          confirmLabel={confirmation && (confirmation.emptyCount || confirmation.warnings.length || confirmation.staffing.length) ? "경고 확인 후 확정" : "확정하기"}
           busy={loading}
           confirmDisabled={!confirmation || saving}
           error={error}
           onConfirm={run}
           onClose={() => setDialog(null)}
         >
-          {confirmation?.emptyCount ? (
-            <p role="alert" className="rounded-[14px] bg-danger-soft px-4 py-3 text-[16px] font-bold text-danger">
-              빈 칸이 {confirmation.emptyCount}칸 남아 있어요. 그대로 확정하면 그 칸은 근무가 없는 채로 공유돼요. 먼저 채우려면 닫고 ‘자동 생성’을 눌러 주세요.
-            </p>
-          ) : null}
-          {confirmation?.staffing.length ? (
-            <div role="alert" className="rounded-[14px] bg-danger-soft p-4 text-danger">
-              <p className="mb-2 font-bold">인원이 부족한 근무가 {confirmation.staffing.length}건 있어요</p>
-              <p className="mb-2 text-sm">그대로 확정하면 인원이 부족한 근무표가 공유 가능 상태가 됩니다.</p>
-              <ul className="max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
-                {confirmation.staffing.map((warning) => <li key={warning.id}>{warning.date} {warning.message}</li>)}
-              </ul>
-            </div>
-          ) : null}
-          {confirmation?.warnings.length ? (
-            <div className="rounded-[14px] bg-canvas p-4 text-ink">
-              <p className="mb-2 font-bold">권장 규칙 경고 {confirmation.warnings.length}건</p>
-              <ul className="max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
-                {confirmation.warnings.map((warning) => <li key={warning.id}>{warning.date} {warning.message}</li>)}
-              </ul>
-            </div>
+          {confirmation ? (
+            <ConfirmScheduleWarnings emptyCount={confirmation.emptyCount} warnings={confirmation.warnings} staffing={confirmation.staffing} />
           ) : null}
         </ScheduleConfirmDialog>
       ) : null}

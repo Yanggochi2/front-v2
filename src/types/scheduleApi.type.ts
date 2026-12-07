@@ -65,6 +65,7 @@ export type ApiSchedule = {
   coverage: ApiCoverage[];
   dailyStaffing?: Record<string, ApiDailyStaffing>;
   statistics?: ApiNurseStatistic[];
+  offTarget?: number;
   confirmedAt: string | null;
   // 10/26 계약 3장: 처음 보기·정렬. sort는 이 응답의 nurses[] 정렬 기준
   defaultView?: "month" | "week";

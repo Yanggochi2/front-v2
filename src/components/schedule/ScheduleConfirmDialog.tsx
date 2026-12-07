@@ -6,13 +6,13 @@ import ScheduleButton from "@/components/ui/ScheduleButton";
 type Props = {
   title: string;
   description: string;
-  confirmLabel: string;
+  confirmLabel?: string;
   // 있으면 사유 입력칸을 보여 주고 비어 있으면 진행하지 않는다
   reasonLabel?: string;
   busy: boolean;
   confirmDisabled?: boolean;
   error: string | null;
-  onConfirm: (reason: string) => void;
+  onConfirm?: (reason: string) => void;
   onClose: () => void;
   children?: ReactNode; // 설명 아래에 넣을 선택 항목
 };
@@ -73,14 +73,14 @@ export default function ScheduleConfirmDialog({
           <ScheduleButton variant="neutral" size="sm" onClick={onClose} disabled={busy}>
             닫기
           </ScheduleButton>
-          <ScheduleButton
+          {onConfirm ? <ScheduleButton
             variant="primary"
             size="sm"
             onClick={() => onConfirm(reason.trim())}
             disabled={busy || confirmDisabled || (needsReason && reason.trim() === "")}
           >
             {confirmLabel}
-          </ScheduleButton>
+          </ScheduleButton> : null}
         </div>
       </div>
     </div>
