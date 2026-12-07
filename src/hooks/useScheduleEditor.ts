@@ -33,6 +33,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   const [rows, setRows] = useState<ScheduleRow[]>(sheet.rows);
   const [coverage, setCoverage] = useState<CoverageStatus[] | null>(sheet.coverage);
   const [staffingMismatchDays, setStaffingMismatchDays] = useState(sheet.staffingMismatchDays);
+  const [offReview, setOffReview] = useState({ version: api.version, groups: sheet.excessOffGroups });
   const [issues, setIssues] = useState(sheet.issues);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [future, setFuture] = useState<HistoryItem[]>([]);
@@ -60,11 +61,12 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     );
   }
 
-  function applyCoverage(res: Pick<ApiSchedule, "version" | "coverage">) {
+  function applyCoverage(res: Pick<ApiSchedule, "version" | "coverage" | "excessOffGroups">) {
     if (res.version < versionRef.current) return;
     versionRef.current = res.version;
     setCoverage((prev) => (prev ? toCoverageStatuses(res.coverage, api.dates) : prev));
     setStaffingMismatchDays(countStaffingMismatchDays(res.coverage));
+    if (res.excessOffGroups) setOffReview({ version: res.version, groups: res.excessOffGroups });
   }
 
   // 칸 수정과 강제 OFF 응답에는 변경 뒤의 위반도 들어 있다.
@@ -196,6 +198,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     coverage,
     applyCoverage,
     staffingMismatchDays,
+    offReview,
     issues,
     saveError,
     saving: pendingWrites > 0,

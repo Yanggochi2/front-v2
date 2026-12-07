@@ -64,6 +64,7 @@ export type ApiSchedule = {
   cells: ApiScheduleCell[];
   coverage: ApiCoverage[];
   dailyStaffing?: Record<string, ApiDailyStaffing>;
+  excessOffGroups?: ApiOffReviewGroup[];
   statistics?: ApiNurseStatistic[];
   offTarget?: number;
   confirmedAt: string | null;
@@ -83,6 +84,7 @@ export type ApiCellBulkPatchResult = {
   version: number;
   coverage: ApiCoverage[];
   violations: ApiViolation[];
+  excessOffGroups?: ApiOffReviewGroup[];
 };
 
 export type ApiViolationQuery = {
@@ -136,12 +138,15 @@ export type ApiImportMappingPatch = { nurseMappings?: ApiImportNurseMapping[]; d
 
 // 자동 생성 때 그대로 둘 칸. 근무 코드 없이 칸 위치만 보낸다 (10/26 계약 4장). AL·ED는 넣지 않아도 남는다.
 export type ApiFixedCell = { nurseId: string; date: string };
+export type ApiOffReviewGroup = { nurseId: string; name: string; excessCount: number; dates: string[] };
+export type ApprovedOffReview = { baseVersion: number; cells: ApiFixedCell[] };
 export type ApiDailyStaffing = Partial<Record<"D" | "E" | "N", number>>;
 export type ApiDailyShortage = { date: string; duties: ("D" | "E" | "N")[]; available: number; minimum: number };
 export type ApiNightShortage = { requiredNights: number; availableNights: number; missingNights: number };
 export type ApiGenerationPreflight = {
   baseVersion: number;
   excessOffs: (ApiFixedCell & { name: string })[];
+  excessOffGroups?: ApiOffReviewGroup[];
   dailyShortages: ApiDailyShortage[];
   nightShortage?: ApiNightShortage | null;
   fixedStaffingExcess?: { date: string; dutyCode: "D" | "E" | "N"; assignedCount: number; requiredCount: number }[];

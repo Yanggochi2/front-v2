@@ -6,7 +6,6 @@ import ScheduleButton from "@/components/ui/ScheduleButton";
 import ScheduleToggle from "@/components/ui/ScheduleToggle";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { useSubmit } from "@/hooks/useSubmit";
-import { ACKNOWLEDGEABLE_HARD_RULES } from "@/constants/schedule.constants";
 import { cancelScheduleConfirmation, confirmSchedule, getAllViolations, getScheduleById } from "@/services/scheduleApi";
 import type { ApiViolation, ScheduleStatus } from "@/types/scheduleApi.type";
 import ConfirmScheduleWarnings from "./ConfirmScheduleWarnings";
@@ -166,9 +165,11 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
       {/* 생성 중에는 로딩 오버레이만 보이게 확인 창을 숨긴다. 끝나고 오류가 나면 다시 나타나 오류를 보여 준다 */}
       <OffConversionDialog
         preview={generation.conversion}
+        scheduleId={scheduleId}
+        yearMonth={yearMonth}
         busy={generation.loading}
         error={generation.error}
-        onConfirm={() => void generation.approveConversion()}
+        onConfirm={(cells) => void generation.approveConversion(cells)}
         onClose={() => { generation.dismissShortage(); setDialog(null); }}
       />
       {dialog?.kind === "generate" && !generation.shortage && !generation.conversion && !generation.loading ? (

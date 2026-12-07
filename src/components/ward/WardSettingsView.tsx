@@ -26,7 +26,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 }
 
 // ward가 null이면(서버 연결 실패) 값 없이 화면 틀만 보여 준다.
-export default function WardSettingsView({ ward }: { ward: WardSettingsData | null }) {
+export default function WardSettingsView({ ward, hintMonth }: { ward: WardSettingsData | null; hintMonth?: string }) {
   return (
     <>
       <Card title="병동 정보">
@@ -38,7 +38,7 @@ export default function WardSettingsView({ ward }: { ward: WardSettingsData | nu
       </Card>
       <Card title="하루 필요 인원">
         {ward ? (
-          <RequiredStaffSection initial={ward.dailyRequired} />
+          <RequiredStaffSection initial={ward.dailyRequired} hintMonth={hintMonth} />
         ) : (
           <p className="text-[18px] leading-normal font-bold text-ink">-</p>
         )}

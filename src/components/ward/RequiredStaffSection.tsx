@@ -23,7 +23,7 @@ const same = (a: Staff, b: Staff) => a.D === b.D && a.E === b.E && a.N === b.N;
 const DEFAULT: Staff = { ...REQUIRED_STAFF_PER_DAY };
 
 // 병동 설정의 하루 필요 인원. ＋/－로 고치고 저장한다. 고치지 않으면 병동에 저장된 값(새 병동은 기본 7·5·5)을 쓴다.
-export default function RequiredStaffSection({ initial }: { initial: Staff }) {
+export default function RequiredStaffSection({ initial, hintMonth }: { initial: Staff; hintMonth?: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [staff, setStaff] = useState(initial);
@@ -35,11 +35,11 @@ export default function RequiredStaffSection({ initial }: { initial: Staff }) {
 
   useEffect(() => {
     let alive = true;
-    getStaffingHint().then((h) => alive && setHint(h));
+    getStaffingHint(hintMonth).then((h) => alive && setHint(h));
     return () => {
       alive = false;
     };
-  }, [hintVersion]);
+  }, [hintMonth, hintVersion]);
 
   const changed = !same(staff, saved);
   const empty = staff.D + staff.E + staff.N === 0;

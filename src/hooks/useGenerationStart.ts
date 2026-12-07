@@ -7,7 +7,7 @@ import { setRegenNotice } from "@/hooks/useRegenNotice";
 import { setStaffingNotice } from "@/hooks/useStaffingNotice";
 import { useSubmit } from "@/hooks/useSubmit";
 import { settleGeneration, startGenerationForCells, startGenerationForMonth, waitForGeneration } from "@/services/generationApi";
-import type { ApiDailyShortage, ApiFixedCell, ApiGenerationJob, ApiGenerationPreflight, ApiNightShortage, ApiStaffingShortageDetails } from "@/types/scheduleApi.type";
+import type { ApiDailyShortage, ApiFixedCell, ApiGenerationJob, ApiGenerationPreflight, ApiNightShortage, ApiStaffingShortageDetails, ApprovedOffReview } from "@/types/scheduleApi.type";
 
 // 인원이 모자라 서버가 생성을 막았을 때(422 STAFFING_SHORTAGE) 보여 줄 경고 (11/23 미팅, 백엔드 #114).
 // 수간호사가 그래도 만들겠다고 하면 같은 요청을 allowShortage: true로 다시 보낸다.
@@ -20,8 +20,8 @@ export type StaffingShortage = {
   night: ApiNightShortage | null;
 };
 
-type Begin = (idempotencyKey: string, allowShortage: boolean, approved?: ApiGenerationPreflight) => Promise<ApiGenerationJob>;
-type Pending = { yearMonth: string; begin: Begin; staffingNotice: boolean; approved?: ApiGenerationPreflight };
+type Begin = (idempotencyKey: string, allowShortage: boolean, approved?: ApprovedOffReview) => Promise<ApiGenerationJob>;
+type Pending = { yearMonth: string; begin: Begin; staffingNotice: boolean; approved?: ApprovedOffReview };
 
 function toShortage(e: unknown): StaffingShortage | null {
   if (!(e instanceof ApiError && e.code === "STAFFING_SHORTAGE")) return null;
@@ -50,7 +50,7 @@ export function useGenerationStart() {
   // 한 번 누를 때마다 새 키. 같은 클릭이 두 번 가도 작업은 하나만 생긴다.
   // staffingNotice: 근무표로 가면 인원 적정성 알림을 띄운다
   async function run(yearMonth: string, begin: Begin, staffingNotice: boolean, allowShortage = false,
-                     approved?: ApiGenerationPreflight) {
+                     approved?: ApprovedOffReview) {
     const key = crypto.randomUUID();
     let href: string | null = null;
     let blocked = false;
@@ -99,7 +99,7 @@ export function useGenerationStart() {
       const { job, changed } = await startGenerationForCells(scheduleId, cells, key, allow);
       setRegenNotice(changed === null ? null : { scheduleId, picked: cells.length, changed });
       return job;
-    }, false);
+    }, true);
 
   // 경고를 보고도 만든다. 모자란 날은 하단 인원 행에 미달로 남는다
   async function allowShortage() {
@@ -116,9 +116,9 @@ export function useGenerationStart() {
     setError(null);
   }
 
-  async function approveConversion() {
+  async function approveConversion(cells: ApiFixedCell[]) {
     if (!pending || !conversion) return false;
-    const ok = await run(pending.yearMonth, pending.begin, pending.staffingNotice, false, conversion);
+    const ok = await run(pending.yearMonth, pending.begin, pending.staffingNotice, false, { baseVersion: conversion.baseVersion, cells });
     if (ok) dismissShortage();
     return ok;
   }
