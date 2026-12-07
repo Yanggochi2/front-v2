@@ -137,7 +137,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
             ))}
             {isMonth ? (
               <th scope="col" className={`sticky top-0 right-0 z-30 w-[72px] border-b border-line bg-canvas text-[16px] font-bold text-ink-sub ${headH}`}>
-                총 OFF
+                사용 OFF
               </th>
             ) : checkColumn ? (
               <th scope="col" className="w-[112px] border-b border-transparent bg-white" aria-label="확인 필요" />
