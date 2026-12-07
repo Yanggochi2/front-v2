@@ -26,6 +26,7 @@ import ScheduleCellPopover from "./ScheduleCellPopover";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
 import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
 import ScheduleHeadcount from "./ScheduleHeadcount";
+import ScheduleFileMenu from "./ScheduleFileMenu";
 import RangeBar from "./RangeBar";
 import ScheduleImportButton from "./ScheduleImportButton";
 import ScheduleIssues from "./ScheduleIssues";
@@ -533,12 +534,12 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
       <div className="flex min-h-0 w-full flex-1 flex-col print:[zoom:0.86]">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 rounded-[24px] border border-line bg-white px-5 pt-3.5 pb-3 shadow-card print:border-0 print:p-0 print:shadow-none">
           {/* 1줄: 기간 이동 · 상태 · 보기 전환 / 공유 · 확정 */}
-          <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-2">
             <div className="flex items-center gap-1.5">
               <Link href={prevHref} aria-label="이전" className={NAV_BTN}>
                 ‹
               </Link>
-              <h2 className="min-w-[132px] px-1 text-center text-[28px] leading-normal font-bold tracking-[-0.02em] text-ink">{sheet.title}</h2>
+              <h2 className="px-1 text-center text-[28px] leading-normal font-bold tracking-[-0.02em] whitespace-nowrap text-ink">{sheet.title}</h2>
               <Link href={nextHref} aria-label="다음" className={NAV_BTN}>
                 ›
               </Link>
@@ -553,26 +554,26 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                 options={viewOptions}
                 value={isMonth ? "month" : "week"}
                 ariaLabel="보기 전환"
-                itemClassName="w-20"
+                itemClassName="w-16"
               />
               {isMonth ? null : (
                 <ScheduleSegmented options={weekOptions} value={String(sheet.activeWeek)} ariaLabel="주 선택" itemClassName="w-14" />
               )}
             </div>
-            <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3 print:hidden">
+            <div className="ml-auto flex items-center gap-2 print:hidden">
               {editable ? <DailyStaffingButton scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} disabled={editor.saving} /> : null}
-              {editable ? (
-                <ScheduleImportButton
-                  scheduleId={api.scheduleId}
-                  monthLabel={`${Number(sheet.yearMonth.slice(5))}월`}
-                  nurses={rows.map((r) => ({ id: r.nurseKey, name: r.name }))}
-                  disabled={editor.saving}
-                />
-              ) : null}
-              <ScheduleShareButtons scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} canExport />
-              {/* 공유 링크는 확정·지난 근무표에만 만들 수 있다. 작성 중에는 버튼을 막아 두고 이유를 알려 준다 */}
-              <ScheduleShareLink scheduleId={api.scheduleId} shareable={api.status === "CONFIRMED" || api.status === "ARCHIVED"} />
-              <span aria-hidden className="h-7 w-px bg-line" />
+              <ScheduleFileMenu>
+                {editable ? (
+                  <ScheduleImportButton
+                    scheduleId={api.scheduleId}
+                    monthLabel={`${Number(sheet.yearMonth.slice(5))}월`}
+                    nurses={rows.map((r) => ({ id: r.nurseKey, name: r.name }))}
+                    disabled={editor.saving}
+                  />
+                ) : null}
+                <ScheduleShareButtons scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} canExport stacked />
+                <ScheduleShareLink scheduleId={api.scheduleId} shareable={api.status === "CONFIRMED" || api.status === "ARCHIVED"} />
+              </ScheduleFileMenu>
               {api.status === "DRAFT" && editor.issues.length > 0 ? (
                 <ScheduleIssues issues={editor.issues} names={names} onPick={focusIssue} />
               ) : null}

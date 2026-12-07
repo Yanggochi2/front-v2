@@ -80,12 +80,12 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
   // 남은 위반 수(ScheduleIssues)와 공개 안내(도구 줄)는 시트 머리에서 따로 보여 준다.
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {status === "DRAFT" ? (
           <>
             <ScheduleButton
               variant="primary-soft"
-              size="sm"
+              size="xs"
               onClick={() => open("generate")}
               disabled={offline || saving}
             >
@@ -98,14 +98,14 @@ export default function ScheduleBottomBar({ scheduleId, yearMonth, status, hardV
               title={blocked && !offline ? `필수 규칙 위반 ${hardViolationCount}건을 고쳐야 확정할 수 있어요` : undefined}
               onClick={blocked && !offline ? () => open("blocked") : undefined}
             >
-              <ScheduleButton variant="primary" size="sm" onClick={() => open("confirm")} disabled={offline || blocked || saving}>
+              <ScheduleButton variant="primary" size="xs" onClick={() => open("confirm")} disabled={offline || blocked || saving}>
                 확정하기
               </ScheduleButton>
             </span>
           </>
         ) : null}
         {status === "CONFIRMED" ? (
-          <ScheduleButton variant="primary-soft" size="sm" onClick={() => open("cancel")}>
+          <ScheduleButton variant="primary-soft" size="xs" onClick={() => open("cancel")}>
             확정 취소
           </ScheduleButton>
         ) : null}
