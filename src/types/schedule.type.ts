@@ -12,7 +12,7 @@ export type CoverageDuty = "D" | "E" | "N";
 // 날짜 하나의 근무별 인원. 근무별 값이 없으면 그 근무는 표시하지 않는다.
 export type CoverageStatus = {
   short: boolean; // 하나라도 미달이면 true
-  counts: Partial<Record<CoverageDuty, { actual: number; required: number }>>;
+  counts: Partial<Record<CoverageDuty, { actual: number; required: number; minimum: number }>>;
 };
 
 export type ScheduleCell = {
@@ -36,6 +36,7 @@ export type ScheduleDay = {
 // 규칙 위반(HARD) 한 건. 메시지는 서버 응답을 그대로 쓴다 (AGENTS.md 6.2).
 export type ScheduleIssue = {
   id: string;
+  ruleCode?: string;
   nurseKey: string | null; // null이면 병동 단위 위반(그날 인원 부족 등)
   date: string | null; // YYYY-MM-DD
   message: string;

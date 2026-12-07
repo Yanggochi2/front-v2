@@ -21,7 +21,7 @@ export default function StaffingShortageDialog({ shortage, busy, error, onAllow,
     <ScheduleConfirmDialog
       title="이 인원으로는 근무가 돌아가지 않아요"
       description={
-        shortage.nursesNeeded
+        shortage.days.length === 0 && shortage.nursesNeeded
           ? `지금 인원으로는 하루 필요 인원을 한 달 내내 채울 수 없어요. 간호사가 약 ${shortage.nursesNeeded}명 더 필요해요.`
           : shortage.message
       }
@@ -31,6 +31,13 @@ export default function StaffingShortageDialog({ shortage, busy, error, onAllow,
       onConfirm={onAllow}
       onClose={onClose}
     >
+      {shortage.days.length > 0 ? (
+        <ul className="max-h-40 space-y-1 overflow-auto rounded-[14px] bg-danger-soft p-3 font-medium text-danger">
+          {shortage.days.map(({ date, duties, available, minimum }) => (
+            <li key={`${date}:${duties.join("/")}`}>{date} · {duties.join("/")} 가능 {available}명 / 최소 {minimum}명</li>
+          ))}
+        </ul>
+      ) : null}
       <p className="rounded-[14px] bg-canvas px-4 py-3 text-[16px] font-medium text-ink-sub">
         그래도 만들면 가장 나은 근무표를 만들고, 인원이 모자란 날은 아래 인원 행에 빨갛게 남아요. 간호사를 더 등록하거나 병동 설정의{" "}
         {/* 병동 설정에서 이 달 인원으로 채울 수 있는 인원(추천값)을 볼 수 있다 (#57) */}

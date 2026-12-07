@@ -12,6 +12,7 @@ type NurseOption = { id: string; name: string };
 type Props = {
   scheduleId: string;
   monthLabel: string; // "11월"
+  disabled?: boolean;
   nurses: NurseOption[]; // 이 근무표의 간호사 (이름이 맞지 않는 줄을 누구로 볼지 고를 때 쓴다)
 };
 
@@ -20,7 +21,7 @@ export default function ScheduleImportButton(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <ScheduleButton variant="neutral" size="xs" onClick={() => setOpen(true)} disabled={!props.scheduleId}>
+      <ScheduleButton variant="neutral" size="xs" onClick={() => setOpen(true)} disabled={!props.scheduleId || props.disabled}>
         엑셀에서 가져오기
       </ScheduleButton>
       {open ? <ScheduleImportDialog {...props} onClose={() => setOpen(false)} /> : null}

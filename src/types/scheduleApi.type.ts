@@ -40,6 +40,7 @@ export type ApiCoverage = {
   dutyCode: ApiDutyCode;
   actualCount: number;
   requiredCount: number;
+  minimumCount?: number;
   status: ApiCoverageStatus;
 };
 
@@ -47,6 +48,7 @@ export type ApiViolation = {
   id: string;
   severity: "HARD" | "SOFT";
   ruleId: string;
+  ruleCode?: string;
   nurseId: string | null; // TODO: 병동 단위 위반(커버리지 등)에 null이 오는지 명세 없음
   date: string | null;
   currentValue: unknown; // TODO: 백엔드 확정 후 결정
@@ -61,6 +63,7 @@ export type ApiSchedule = {
   nurses: ApiScheduleNurse[];
   cells: ApiScheduleCell[];
   coverage: ApiCoverage[];
+  dailyStaffing?: Record<string, ApiDailyStaffing>;
   statistics?: ApiNurseStatistic[];
   confirmedAt: string | null;
   // 10/26 계약 3장: 처음 보기·정렬. sort는 이 응답의 nurses[] 정렬 기준
@@ -91,7 +94,11 @@ export type ApiViolationQuery = {
 export type ApiViolationList = { data: ApiViolation[]; meta: PageMeta };
 
 // SCH-07 / SCH-08
-export type ApiConfirmRequest = { acknowledgedSoftViolationIds: string[] };
+export type ApiConfirmRequest = {
+  acknowledgedSoftViolationIds: string[];
+  acknowledgedStaffingViolationIds?: string[];
+  baseVersion?: number;
+};
 export type ApiConfirmCancelRequest = { reason: string };
 
 // GEN
@@ -128,10 +135,19 @@ export type ApiImportMappingPatch = { nurseMappings?: ApiImportNurseMapping[]; d
 
 // 자동 생성 때 그대로 둘 칸. 근무 코드 없이 칸 위치만 보낸다 (10/26 계약 4장). AL·ED는 넣지 않아도 남는다.
 export type ApiFixedCell = { nurseId: string; date: string };
+export type ApiDailyStaffing = Partial<Record<"D" | "E" | "N", number>>;
+export type ApiDailyShortage = { date: string; duties: ("D" | "E" | "N")[]; available: number; minimum: number };
+export type ApiGenerationPreflight = {
+  baseVersion: number;
+  excessOffs: (ApiFixedCell & { name: string })[];
+  dailyShortages: ApiDailyShortage[];
+};
 
 export type ApiGenerationStart = {
   fixedCells: ApiFixedCell[];
   maxSeconds: number;
+  baseVersion?: number;
+  convertToAnnualLeave?: ApiFixedCell[];
   /** true면 인원이 모자라도(422 STAFFING_SHORTAGE) 만든다. 수간호사가 경고를 보고 고른 뒤에만 보낸다 (백엔드 #114) */
   allowShortage?: boolean;
 };
@@ -139,6 +155,7 @@ export type ApiGenerationStart = {
 export type ApiStaffingShortageDetails = {
   shortDays?: number;
   nursesNeeded?: number;
+  dailyShortages?: ApiDailyShortage[];
   [key: string]: unknown;
 };
 export type ApiGenerationStop = { applyBestResult: boolean };

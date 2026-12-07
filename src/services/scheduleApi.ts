@@ -53,7 +53,8 @@ export function toCoverageStatuses(coverage: ApiCoverage[], dates: string[]): Co
     const counts: CoverageStatus["counts"] = {};
     items.forEach((c) => {
       if ((COVERAGE_DUTIES as string[]).includes(c.dutyCode)) {
-        counts[c.dutyCode as CoverageDuty] = { actual: c.actualCount, required: c.requiredCount };
+        counts[c.dutyCode as CoverageDuty] = { actual: c.actualCount, required: c.requiredCount,
+          minimum: c.minimumCount ?? c.requiredCount };
       }
     });
     return { short: items.some((c) => c.status === "UNDER"), counts };
@@ -108,7 +109,7 @@ export function applyViolationFlags(rows: ScheduleRow[], dates: string[], violat
 export function toIssues(violations: ApiViolation[]): ScheduleIssue[] {
   return violations
     .filter((v) => v.severity === "HARD")
-    .map((v) => ({ id: v.id, nurseKey: v.nurseId, date: v.date, message: v.message }));
+    .map((v) => ({ id: v.id, ruleCode: v.ruleCode, nurseKey: v.nurseId, date: v.date, message: v.message }));
 }
 
 // 고칠 수 있는 근무표에서 이 칸만 잠긴 이유. 소속 기간 밖이라 근무를 넣을 수 없다 (11/30 미팅: 수정 안 되는 칸이 빈칸처럼 보였다)
@@ -281,6 +282,13 @@ export function getScheduleById(scheduleId: string): Promise<ApiSchedule> {
 }
 
 // SCH-05
+export function setDailyStaffing(scheduleId: string, date: string, baseVersion: number,
+                                 minimum: import("@/types/scheduleApi.type").ApiDailyStaffing) {
+  return apiRequest<ApiSchedule>(`${SCHEDULES}/${scheduleId}/daily-staffing/${date}`, {
+    method: "PUT", body: { baseVersion, minimum },
+  });
+}
+
 export function getScheduleCoverage(scheduleId: string): Promise<ApiCoverage[]> {
   return apiRequest<ApiCoverage[]>(`${SCHEDULES}/${scheduleId}/coverage`);
 }
