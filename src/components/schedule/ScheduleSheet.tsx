@@ -561,11 +561,12 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
             </div>
             <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3 print:hidden">
               {editable ? <DailyStaffingButton scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} disabled={editor.saving} /> : null}
-              {editable && !editor.saving ? (
+              {editable ? (
                 <ScheduleImportButton
                   scheduleId={api.scheduleId}
                   monthLabel={`${Number(sheet.yearMonth.slice(5))}월`}
                   nurses={rows.map((r) => ({ id: r.nurseKey, name: r.name }))}
+                  disabled={editor.saving}
                 />
               ) : null}
               <ScheduleShareButtons scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} canExport />
