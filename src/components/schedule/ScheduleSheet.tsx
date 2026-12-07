@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ScheduleButton from "@/components/ui/ScheduleButton";
 import ScheduleChip from "@/components/ui/ScheduleChip";
 import ScheduleSegmented from "@/components/ui/ScheduleSegmented";
+import { ACKNOWLEDGEABLE_HARD_RULES } from "@/constants/schedule.constants";
 import { useGenerationStart } from "@/hooks/useGenerationStart";
 import { regenNoticeText, setRegenNotice, useRegenNotice } from "@/hooks/useRegenNotice";
 import { setStaffingNotice, useStaffingNotice } from "@/hooks/useStaffingNotice";
@@ -584,7 +585,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
                 yearMonth={sheet.yearMonth}
                 status={api.status}
                 saving={editor.saving}
-                hardViolationCount={editor.issues.filter((issue) => issue.ruleCode !== "COVERAGE").length}
+                hardViolationCount={editor.issues.filter((issue) => !ACKNOWLEDGEABLE_HARD_RULES.includes(issue.ruleCode ?? "")).length}
                 // 간호사가 없는 위반 = 그날 인원 부족 같은 병동 위반
                 staffShortage={editor.issues.some((i) => !i.nurseKey)}
                 keepEnteredDefault={api.hasEnteredCells || rows.some((row) => row.cells.some((cell) => cell.duty !== null))}
