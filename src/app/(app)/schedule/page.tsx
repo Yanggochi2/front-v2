@@ -41,12 +41,15 @@ export default async function SchedulePage({ searchParams }: { searchParams: Sea
   }
 
   if (data.kind === "sheet") {
-    // 확정·확정 취소·자동 생성 뒤 다시 불러오면 버전이 바뀌므로 편집 상태를 새로 시작한다.
-    const { view, yearMonth, activeWeek, unassigned, api } = data.sheet;
+    const { view, yearMonth, activeWeek, unassigned, api, coverage } = data.sheet;
+    // 병동 인원 규칙만 바뀌면 근무표 버전은 그대로이므로 인원 기준도 비교한다.
+    const staffingKey = coverage
+      ?.map(({ counts }) => Object.values(counts).map(({ minimum, required }) => `${minimum}/${required}`).join(","))
+      .join("|");
     return (
       <div className="flex h-full w-full flex-col px-6 py-3 print:h-auto print:p-0">
         <ScheduleSheet
-          key={`${view}-${yearMonth}-${activeWeek}-${unassigned}-${api.version}`}
+          key={`${view}-${yearMonth}-${activeWeek}-${unassigned}-${api.version}-${staffingKey}`}
           sheet={data.sheet}
         />
       </div>

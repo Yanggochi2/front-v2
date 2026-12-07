@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/apiClient";
 import { applyViolationFlags, countStaffingShortageDays, forceScheduleOffs, patchScheduleCells, toCoverageStatuses, toIssues } from "@/services/scheduleApi";
-import type { ApiCellBulkPatchResult } from "@/types/scheduleApi.type";
+import type { ApiCellBulkPatchResult, ApiSchedule } from "@/types/scheduleApi.type";
 import type { CoverageStatus, DutyCode, EditableDutyCode, ScheduleRow, ScheduleSheetData } from "@/types/schedule.type";
 
 type CellChange = { row: number; col: number; prev: DutyCode | null; next: DutyCode | null };
@@ -60,11 +60,16 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     );
   }
 
-  // 서버 응답의 버전·인원·위반을 화면에 반영한다 (칸 수정과 강제 OFF가 같은 모양으로 돌려준다).
-  function applyResult(res: ApiCellBulkPatchResult) {
+  function applyCoverage(res: Pick<ApiSchedule, "version" | "coverage">) {
+    if (res.version < versionRef.current) return;
     versionRef.current = res.version;
     setCoverage((prev) => (prev ? toCoverageStatuses(res.coverage, api.dates) : prev));
     setStaffingShortageDays(countStaffingShortageDays(res.coverage));
+  }
+
+  // 칸 수정과 강제 OFF 응답에는 변경 뒤의 위반도 들어 있다.
+  function applyResult(res: ApiCellBulkPatchResult) {
+    applyCoverage(res);
     setRows((prev) => applyViolationFlags(prev, api.dates, res.violations));
     setIssues(toIssues(res.violations));
     setSaveError(null);
@@ -189,6 +194,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   return {
     rows,
     coverage,
+    applyCoverage,
     staffingShortageDays,
     issues,
     saveError,

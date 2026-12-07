@@ -306,7 +306,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                   >
                     <span className="flex items-center gap-2">
                       <span aria-hidden className={`${isMonth ? "size-3" : "size-3.5"} rounded-[4px] ${DUTY_STYLE[duty].cell.split(" ")[0]} ${DUTY_STYLE[duty].ring}`} />
-                      {duty} 인원
+                      {duty} 배정/최소
                     </span>
                   </th>
                   {coverage.map((c, i) => {
@@ -328,16 +328,16 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                           // "11/11"처럼 다섯 글자 이상이면 좁은 칸에서 "11/1"로 잘려 보여, 글자와 여백을 줄인다
                           <span
                             className={`inline-block rounded-[6px] font-bold ${
-                              `${count.actual}/${count.required}`.length >= 5
+                              `${count.actual}/${count.minimum}`.length >= 5
                                 ? "px-0.5 text-[12px] leading-[18px] tracking-[-0.04em]"
                                 : "px-1.5 text-[15px] leading-[20px] [@media(max-height:820px)]:text-[14px] [@media(max-height:820px)]:leading-[18px]"
                             } ${short ? "bg-danger-soft text-danger ring-1 ring-danger/25 ring-inset" : belowTarget ? "text-primary" : "text-ink-mute"}`}
                           >
-                            {count.actual}/{count.required}
+                            {count.actual}/{count.minimum}
                           </span>
                         ) : (
                           <ScheduleChip tone={short ? "danger" : "gray"} shape="square">
-                            {count.actual}/{count.required}
+                            {count.actual}/{count.minimum}
                           </ScheduleChip>
                         )}
                       </td>

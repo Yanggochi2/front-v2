@@ -564,7 +564,8 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               )}
             </div>
             <div className="ml-auto flex items-center gap-2 print:hidden">
-              {editable ? <DailyStaffingButton scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} disabled={editor.saving} /> : null}
+              {editable ? <DailyStaffingButton scheduleId={api.scheduleId} yearMonth={sheet.yearMonth}
+                disabled={editor.saving} onSaved={editor.applyCoverage} /> : null}
               <ScheduleFileMenu>
                 {editable ? (
                   <ScheduleImportButton
