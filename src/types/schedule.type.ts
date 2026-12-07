@@ -54,6 +54,7 @@ export type ScheduleRow = {
   offTarget?: number;
   // 지난달(확정)에 못 써서 이번 달로 넘어온 OFF 수. offTarget에 이미 들어 있다
   offCarry?: number;
+  offAffiliation?: { start: string; end: string | null; days: number; monthDays: number; wardTarget?: number };
   cells: ScheduleCell[];
   needsCheck?: boolean;
 };

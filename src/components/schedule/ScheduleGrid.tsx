@@ -21,6 +21,7 @@ type Props = {
   range?: CellRange | null;
   onRangePointer?: (row: number, col: number, phase: "down" | "enter") => void;
   onCellClick?: (row: number, col: number, el: HTMLElement) => void; // 없으면 보기 전용
+  onOffDetails?: (nurseKey: string) => void;
   onScroll: () => void;
   checkColumn?: boolean; // 주간 오른쪽의 "확인 필요" 열. 확인할 일이 없는 공유 화면은 false
   // 이름으로 찾은 사람(nurseKey). 하나라도 있으면 그 줄을 진하게, 나머지 줄은 흐리게 보여 준다 (공유 화면, 11/16 미팅)
@@ -70,7 +71,7 @@ function groupStarts(rows: GridRow[]): Map<number, { name: string; count: number
   return starts;
 }
 
-export default function ScheduleGrid({ view, days, rows, coverage, selected, spotCol = null, painting = false, picked, onCellPointer, range = null, onRangePointer, onCellClick, onScroll, checkColumn = true, focusRows }: Props) {
+export default function ScheduleGrid({ view, days, rows, coverage, selected, spotCol = null, painting = false, picked, onCellPointer, range = null, onRangePointer, onCellClick, onOffDetails, onScroll, checkColumn = true, focusRows }: Props) {
   const isMonth = view === "month";
   const nameW = isMonth ? "w-[152px]" : "w-[151px]";
   // 월간: 28~30명이(수간호사 화면은 하단 인원 행까지) 24인치(브라우저 창 높이 약 940px) 한 화면에 들어오도록 최소 높이만 정하고,
@@ -169,7 +170,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
                     <span className="flex items-center justify-between gap-1 pr-3">
                       <span title={row.name} className="min-w-0 truncate">{row.name}</span>
                       <span className="shrink-0 rounded-[8px] bg-surface px-1.5 py-[3px] text-center text-[16px] leading-none font-bold text-ink-sub [@media(max-height:820px)]:text-[14px]">
-                        <RemainingOff row={row} />
+                        <RemainingOff row={row} onDetails={row.offAffiliation && onOffDetails ? () => onOffDetails(row.nurseKey) : undefined} />
                       </span>
                     </span>
                   ) : (
@@ -359,19 +360,30 @@ const countOffs = (row: ScheduleRow) => row.cells.filter((c) => c.duty === "O").
 
 // 남은 OFF = max(OFF 목표 - 넣은 O, 0). 백엔드 statistics.remainingOff와 같은 식이다. 이름 칸 옆에 둔다.
 // 지난달에서 넘어온 OFF(이월)가 있으면 숫자 뒤에 "+이월"을 작게 붙인다 (목표에 이미 들어 있음).
-function RemainingOff({ row }: { row: ScheduleRow }) {
+function RemainingOff({ row, onDetails }: { row: ScheduleRow; onDetails?: () => void }) {
   const offs = countOffs(row);
   if (row.offTarget === undefined) return <>{offs}</>;
   const carry = row.offCarry ?? 0;
   const title = carry > 0
-    ? `OFF ${offs}개 넣음 · 목표 ${row.offTarget}개 (지난달 이월 ${carry}개 포함)`
+    ? `OFF ${offs}개 넣음 · 목표 ${row.offTarget}개 · 지난달 이월 ${carry}개`
     : `OFF ${offs}개 넣음 · 목표 ${row.offTarget}개`;
-  return (
-    <span title={title} className={offs > row.offTarget ? "text-danger" : ""}>
-      {offs > row.offTarget ? `초과 ${offs - row.offTarget}` : row.offTarget - offs}
-      {carry > 0 ? <sup className="ml-px text-[11px] font-bold text-primary">+{carry}</sup> : null}
-    </span>
+  const balance = offs > row.offTarget ? `초과 ${offs - row.offTarget}` : row.offTarget - offs;
+  const content = (
+    <>{balance}{carry > 0 ? <sup className="ml-px text-[11px] font-bold text-primary">+{carry}</sup> : null}</>
   );
+  const color = offs > row.offTarget ? "text-danger" : "";
+  return onDetails ? (
+    <button
+      type="button"
+      aria-label={`${row.name} 남은 OFF ${balance} · 산정 근거 보기`}
+      aria-haspopup="dialog"
+      title={`${title} · 소속일과 산정 근거 보기`}
+      className={`${color} cursor-pointer underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary print:no-underline`}
+      onClick={onDetails}
+    >
+      {content}
+    </button>
+  ) : <span title={title} className={color}>{content}</span>;
 }
 
 // 총 OFF = 그 달에 넣은 OFF 개수. 맨 오른쪽 고정 열에 둔다. 목표를 받은 화면은 목표를 넘으면 빨갛게, 마우스를 올리면 목표도 보여 준다.

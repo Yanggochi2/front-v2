@@ -146,6 +146,13 @@ function toSheet(
       staffType: n.staffType,
       offTarget: stats.get(n.id)?.offTarget ?? undefined,
       offCarry: stats.get(n.id)?.offCarry || undefined,
+      offAffiliation: n.affiliationStart ? {
+        start: n.affiliationStart,
+        end: n.affiliationEnd ?? null,
+        days: all.filter((date) => date >= n.affiliationStart! && (!n.affiliationEnd || date <= n.affiliationEnd)).length,
+        monthDays: all.length,
+        wardTarget: schedule.offTarget,
+      } : undefined,
       cells: dates.map((d) => {
         const c = cellMap.get(`${n.id}|${d}`);
         // 칸이 없으면 소속 기간 밖으로 보고 편집 불가로 둔다 (추측).
