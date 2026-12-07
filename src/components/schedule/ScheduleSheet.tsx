@@ -618,10 +618,9 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               {editor.saveError}
             </p>
           ) : null}
-          {staffingNotice ? (
+          {staffingNotice && editor.staffingShortageDays !== null ? (
             <StaffingNoticeBar
-              // 간호사가 없는 위반 = 그날 인원 부족 같은 병동 위반. 그런 날 수를 센다
-              shortageDays={new Set(editor.issues.filter((i) => !i.nurseKey).map((i) => i.date)).size}
+              shortageDays={editor.staffingShortageDays}
               onClose={() => setStaffingNotice(null)}
             />
           ) : null}

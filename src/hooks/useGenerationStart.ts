@@ -7,7 +7,7 @@ import { setRegenNotice } from "@/hooks/useRegenNotice";
 import { setStaffingNotice } from "@/hooks/useStaffingNotice";
 import { useSubmit } from "@/hooks/useSubmit";
 import { settleGeneration, startGenerationForCells, startGenerationForMonth, waitForGeneration } from "@/services/generationApi";
-import type { ApiDailyShortage, ApiFixedCell, ApiGenerationJob, ApiGenerationPreflight, ApiStaffingShortageDetails } from "@/types/scheduleApi.type";
+import type { ApiDailyShortage, ApiFixedCell, ApiGenerationJob, ApiGenerationPreflight, ApiNightShortage, ApiStaffingShortageDetails } from "@/types/scheduleApi.type";
 
 // 인원이 모자라 서버가 생성을 막았을 때(422 STAFFING_SHORTAGE) 보여 줄 경고 (11/23 미팅, 백엔드 #114).
 // 수간호사가 그래도 만들겠다고 하면 같은 요청을 allowShortage: true로 다시 보낸다.
@@ -17,6 +17,7 @@ export type StaffingShortage = {
   /** 몇 명 더 필요한지. 모르면 null */
   nursesNeeded: number | null;
   days: ApiDailyShortage[];
+  night: ApiNightShortage | null;
 };
 
 type Begin = (idempotencyKey: string, allowShortage: boolean, approved?: ApiGenerationPreflight) => Promise<ApiGenerationJob>;
@@ -27,7 +28,8 @@ function toShortage(e: unknown): StaffingShortage | null {
   const details = e.details as ApiStaffingShortageDetails | undefined;
   const needed = details?.nursesNeeded;
   return { message: e.message, nursesNeeded: typeof needed === "number" && needed > 0 ? needed : null,
-    days: details?.dailyShortages ?? [] };
+    days: details?.dailyShortages ?? [],
+    night: details?.nightShortage ?? null };
 }
 
 // 자동 생성 시작 버튼용. 시작한 뒤 작업 상태에 맞는 화면(근무표 / 진행 / 실패)으로 이동한다.

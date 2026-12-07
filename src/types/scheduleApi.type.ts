@@ -138,10 +138,12 @@ export type ApiImportMappingPatch = { nurseMappings?: ApiImportNurseMapping[]; d
 export type ApiFixedCell = { nurseId: string; date: string };
 export type ApiDailyStaffing = Partial<Record<"D" | "E" | "N", number>>;
 export type ApiDailyShortage = { date: string; duties: ("D" | "E" | "N")[]; available: number; minimum: number };
+export type ApiNightShortage = { requiredNights: number; availableNights: number; missingNights: number };
 export type ApiGenerationPreflight = {
   baseVersion: number;
   excessOffs: (ApiFixedCell & { name: string })[];
   dailyShortages: ApiDailyShortage[];
+  nightShortage?: ApiNightShortage | null;
 };
 
 export type ApiGenerationStart = {
@@ -152,11 +154,12 @@ export type ApiGenerationStart = {
   /** true면 인원이 모자라도(422 STAFFING_SHORTAGE) 만든다. 수간호사가 경고를 보고 고른 뒤에만 보낸다 (백엔드 #114) */
   allowShortage?: boolean;
 };
-// 422 STAFFING_SHORTAGE의 details (백엔드 docs/client-1113-api.md). 화면은 nursesNeeded만 쓴다
+// 422 STAFFING_SHORTAGE의 details (백엔드 docs/client-1113-api.md)
 export type ApiStaffingShortageDetails = {
   shortDays?: number;
   nursesNeeded?: number;
   dailyShortages?: ApiDailyShortage[];
+  nightShortage?: ApiNightShortage | null;
   [key: string]: unknown;
 };
 export type ApiGenerationStop = { applyBestResult: boolean };
