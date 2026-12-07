@@ -101,16 +101,26 @@ export default function SignupForm() {
         onChange={(e) => set("passwordConfirm", e.target.value)}
       />
       <div className="flex flex-col gap-2">
+        <nav aria-label="가입 전 확인할 문서" className="flex flex-wrap gap-x-4 gap-y-2 text-base font-bold text-primary">
+          <Link href="/terms" target="_blank" rel="noopener" className="underline underline-offset-4">
+            이용약관
+          </Link>
+          <Link href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-4">
+            개인정보 처리방침
+          </Link>
+        </nav>
         <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[17px] font-medium text-ink">
           <input
             type="checkbox"
             checked={values.terms}
+            aria-invalid={errors.terms ? true : undefined}
+            aria-describedby={errors.terms ? "signup-terms-error" : undefined}
             onChange={(e) => set("terms", e.target.checked)}
             className="size-6 shrink-0 accent-primary"
           />
           {TERMS_LABEL}
         </label>
-        {errors.terms ? <p className="text-base font-medium text-danger">{errors.terms}</p> : null}
+        {errors.terms ? <p id="signup-terms-error" className="text-base font-medium text-danger">{errors.terms}</p> : null}
       </div>
       {error ? (
         <p role="alert" className="text-base font-medium text-danger">

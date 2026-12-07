@@ -50,7 +50,7 @@ export default function DailyStaffingButton({ scheduleId, yearMonth, disabled }:
 
   return (
     <>
-      <ScheduleButton variant="neutral" size="sm" onClick={show} disabled={disabled}>날짜별 인원</ScheduleButton>
+      <ScheduleButton variant="neutral" size="xs" onClick={show} disabled={disabled}>날짜별 인원</ScheduleButton>
       {open ? (
         <ScheduleConfirmDialog
           title="날짜별 최소 인원"

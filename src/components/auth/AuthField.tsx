@@ -1,10 +1,10 @@
-import type { InputHTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 
 type Props = {
   label: string;
   hint?: string;
   error?: string | null;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, "className">;
+} & Omit<ComponentPropsWithRef<"input">, "className">;
 
 // 라벨·입력·안내·오류가 한 묶음인 입력 칸. 입력 모양은 OnboardingInput과 같다.
 export default function AuthField({ label, hint, error, id, ...rest }: Props) {

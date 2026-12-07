@@ -9,10 +9,11 @@ type Props = {
   scheduleId: string; // 비어 있으면(서버 연결 실패) 엑셀 저장을 막는다
   yearMonth: string;
   canExport: boolean; // 엑셀 내보내기(SCH-09)는 관리 화면에서만 된다 (공유 링크 화면은 인쇄만)
+  stacked?: boolean;
 };
 
 // 근무표 공유: 엑셀 파일로 저장(SCH-09), 인쇄·PDF 저장(브라우저 인쇄, A4 가로)
-export default function ScheduleShareButtons({ scheduleId, yearMonth, canExport }: Props) {
+export default function ScheduleShareButtons({ scheduleId, yearMonth, canExport, stacked = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +36,7 @@ export default function ScheduleShareButtons({ scheduleId, yearMonth, canExport 
   }
 
   return (
-    <div className="flex items-center gap-2 print:hidden">
+    <div className={`flex gap-2 print:hidden ${stacked ? "flex-col" : "items-center"}`}>
       {canExport ? (
         <ScheduleButton variant="neutral" size="xs" onClick={saveExcel} disabled={busy || !scheduleId}>
           {busy ? "저장 중…" : "엑셀로 저장"}
