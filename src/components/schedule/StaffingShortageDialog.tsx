@@ -19,7 +19,7 @@ export default function StaffingShortageDialog({ shortage, busy, error, onAllow,
   if (!shortage || busy) return null;
   return (
     <ScheduleConfirmDialog
-      title="이 인원으로는 근무가 돌아가지 않아요"
+      title="최소 인원이 부족할 수 있어요"
       description={
         shortage.days.length === 0 && shortage.nursesNeeded
           ? `지금 인원으로는 하루 필요 인원을 한 달 내내 채울 수 없어요. 간호사가 약 ${shortage.nursesNeeded}명 더 필요해요.`
@@ -31,6 +31,13 @@ export default function StaffingShortageDialog({ shortage, busy, error, onAllow,
       onConfirm={onAllow}
       onClose={onClose}
     >
+      {shortage.night ? (
+        <div className="space-y-1 rounded-[14px] bg-danger-soft p-3 text-danger">
+          <p className="font-bold">월 야간 배정 {shortage.night.missingNights}칸 부족</p>
+          <p>필요 {shortage.night.requiredNights}칸 · 배정 가능 최대 {shortage.night.availableNights}칸</p>
+          <p className="text-sm">소속 기간, 고정 근무, 적용 중인 월 야간 상한을 반영한 값이에요.</p>
+        </div>
+      ) : null}
       {shortage.days.length > 0 ? (
         <ul className="max-h-40 space-y-1 overflow-auto rounded-[14px] bg-danger-soft p-3 font-medium text-danger">
           {shortage.days.map(({ date, duties, available, minimum }) => (

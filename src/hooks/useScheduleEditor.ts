@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/apiClient";
-import { applyViolationFlags, forceScheduleOffs, patchScheduleCells, toCoverageStatuses, toIssues } from "@/services/scheduleApi";
+import { applyViolationFlags, countStaffingShortageDays, forceScheduleOffs, patchScheduleCells, toCoverageStatuses, toIssues } from "@/services/scheduleApi";
 import type { ApiCellBulkPatchResult } from "@/types/scheduleApi.type";
 import type { CoverageStatus, DutyCode, EditableDutyCode, ScheduleRow, ScheduleSheetData } from "@/types/schedule.type";
 
@@ -32,6 +32,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   const api = sheet.api;
   const [rows, setRows] = useState<ScheduleRow[]>(sheet.rows);
   const [coverage, setCoverage] = useState<CoverageStatus[] | null>(sheet.coverage);
+  const [staffingShortageDays, setStaffingShortageDays] = useState(sheet.staffingShortageDays);
   const [issues, setIssues] = useState(sheet.issues);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [future, setFuture] = useState<HistoryItem[]>([]);
@@ -63,6 +64,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   function applyResult(res: ApiCellBulkPatchResult) {
     versionRef.current = res.version;
     setCoverage((prev) => (prev ? toCoverageStatuses(res.coverage, api.dates) : prev));
+    setStaffingShortageDays(countStaffingShortageDays(res.coverage));
     setRows((prev) => applyViolationFlags(prev, api.dates, res.violations));
     setIssues(toIssues(res.violations));
     setSaveError(null);
@@ -187,6 +189,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   return {
     rows,
     coverage,
+    staffingShortageDays,
     issues,
     saveError,
     saving: pendingWrites > 0,
