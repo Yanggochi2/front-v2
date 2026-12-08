@@ -16,6 +16,7 @@ export type CoverageStatus = {
 };
 
 export type ScheduleCell = {
+  offDate?: string | null; // 월 OFF 산정에 포함되는 날짜, 소속 밖이면 null
   duty: DutyCode | null; // null = 미배정 (O와 다름)
   flag?: "violation";
   violations?: string[]; // 이 칸에 걸린 하드 위반 메시지
@@ -54,6 +55,7 @@ export type ScheduleRow = {
   offTarget?: number;
   // 지난달(확정)에 못 써서 이번 달로 넘어온 OFF 수. offTarget에 이미 들어 있다
   offCarry?: number;
+  offDatesOutsideView?: string[];
   offAffiliation?: { start: string; end: string | null; days: number; monthDays: number; wardTarget?: number };
   cells: ScheduleCell[];
   needsCheck?: boolean;

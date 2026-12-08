@@ -1,6 +1,6 @@
 export type NurseRole = "HEAD_NURSE" | "NURSE";
 // 직급(근무 배정 역할). 프리셉터는 직급이 아니라 isPreceptor로 따로 둔다 (10/26 미팅)
-export type DutyRole = "GENERAL" | "CHARGE" | "NEW" | "NIGHT_ONLY";
+export type DutyRole = "GENERAL" | "CHARGE" | "NEW";
 export type NurseStatus = "ACTIVE" | "PREGNANT" | "ON_LEAVE" | "RETIRED";
 // 직종 (7차 미팅, 11/13 계약). 권한(role)·직급(dutyRole)과 따로 정한다.
 export type StaffType = "NURSE" | "NURSING_ASSISTANT";

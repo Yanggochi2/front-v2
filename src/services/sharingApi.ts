@@ -60,6 +60,7 @@ export async function getSharedSchedule(token: string, query: SharedScheduleQuer
   const { week } = resolvePeriod(s.yearMonth, query.week);
   const all = monthDates(s.yearMonth);
   const dates = view === "month" ? all : all.slice((week - 1) * 7, week * 7);
+  const visibleDates = new Set(dates);
   const cells = new Map(s.cells.map((c) => [`${c.nurseId}|${c.date}`, c.dutyCode]));
   // 서버의 이름 검색(q)과 같은 기준: 대소문자를 가리지 않고 이름에 검색어가 들어 있으면 맞는 것으로 본다
   const needle = query.highlight?.trim().toLowerCase() ?? "";
@@ -79,8 +80,9 @@ export async function getSharedSchedule(token: string, query: SharedScheduleQuer
       nurseKey: n.id,
       name: n.name,
       role: n.role,
-      dutyRole: n.dutyRole,
-      cells: dates.map((d) => ({ duty: cells.get(`${n.id}|${d}`) ?? null, editable: false })),
+      dutyRole: n.dutyRole === "NIGHT_ONLY" ? "GENERAL" : n.dutyRole,
+      offDatesOutsideView: all.filter((d) => !visibleDates.has(d) && cells.get(`${n.id}|${d}`) === "O"),
+      cells: dates.map((d) => ({ duty: cells.get(`${n.id}|${d}`) ?? null, editable: false, offDate: d })),
     })),
   };
 }

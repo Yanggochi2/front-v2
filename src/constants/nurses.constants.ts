@@ -19,7 +19,6 @@ export const DUTY_ROLE_LABEL: Record<DutyRole, string> = {
   GENERAL: "일반",
   CHARGE: "차지",
   NEW: "신입",
-  NIGHT_ONLY: "나이트 전담",
 };
 
 export const PRECEPTOR_LABEL = "프리셉터";

@@ -33,7 +33,7 @@ function toShortage(e: unknown): StaffingShortage | null {
 }
 
 // 자동 생성 시작 버튼용. 시작한 뒤 작업 상태에 맞는 화면(근무표 / 진행 / 실패)으로 이동한다.
-// 부분 결과는 정원·OFF 목표 차이만 있는 경우 근무표에 반영한다 (settleGeneration).
+// 부분 결과는 정원 미달만 있는 경우 근무표에 반영한다 (settleGeneration).
 // 인원 부족으로 막히면 오류 대신 shortage를 채운다. 쓰는 화면이 StaffingShortageDialog로 보여 주고
 // allowShortage()로 다시 보내거나 dismissShortage()로 닫는다.
 export function useGenerationStart() {
@@ -95,8 +95,8 @@ export function useGenerationStart() {
 
   // 고른 칸만 다시 짠다. 나머지 근무는 그대로 둔다. 끝나면 몇 칸이 바뀌었는지 근무표 화면에 알려 준다
   const startCells = (yearMonth: string, scheduleId: string, cells: ApiFixedCell[]) =>
-    run(yearMonth, async (key, allow) => {
-      const { job, changed } = await startGenerationForCells(scheduleId, cells, key, allow);
+    run(yearMonth, async (key, allow, approved) => {
+      const { job, changed } = await startGenerationForCells(scheduleId, cells, key, allow, approved);
       setRegenNotice(changed === null ? null : { scheduleId, picked: cells.length, changed });
       return job;
     }, true);

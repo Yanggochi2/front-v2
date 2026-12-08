@@ -151,6 +151,7 @@ export type ApiGenerationPreflight = {
   dailyShortages: ApiDailyShortage[];
   nightShortage?: ApiNightShortage | null;
   fixedStaffingExcess?: { date: string; dutyCode: "D" | "E" | "N"; assignedCount: number; requiredCount: number }[];
+  offLimitShortfall?: number;
   staffingSurplus?: {
     estimatedExcessOffs: number;
     current: Record<"D" | "E" | "N", number>;

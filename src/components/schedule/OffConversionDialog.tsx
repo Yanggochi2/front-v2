@@ -25,10 +25,13 @@ function legacyGroups(entries: ApiGenerationPreflight["excessOffs"]): ApiOffRevi
 export default function OffConversionDialog({ preview, scheduleId, yearMonth, busy, error, onConfirm, onClose }: Props) {
   if (!preview) return null;
   const surplus = preview.staffingSurplus;
-  return <OffReviewDialog key={preview.baseVersion} groups={preview.excessOffGroups ?? legacyGroups(preview.excessOffs)}
+  const groups = preview.excessOffGroups ?? legacyGroups(preview.excessOffs);
+  return <OffReviewDialog key={preview.baseVersion} groups={groups}
     scheduleId={scheduleId} yearMonth={yearMonth} busy={busy} error={error}
+    requireAll
+    shortfall={preview.offLimitShortfall}
     projected={surplus ? { yearMonth, current: surplus.current, recommended: surplus.recommended,
       surplus: surplus.estimatedExcessOffs, surplusAfterRecommendation: surplus.surplusAfterRecommendation,
       dailyStaffingRecommended: surplus.dailyStaffingRecommended } : undefined}
-    onConvert={onConfirm} onContinue={() => onConfirm([])} onClose={onClose} />;
+    onConvert={onConfirm} onContinue={!groups.length && !preview.offLimitShortfall ? () => onConfirm([]) : undefined} onClose={onClose} />;
 }

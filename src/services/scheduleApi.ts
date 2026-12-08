@@ -140,6 +140,7 @@ function toSheet(
   const all = monthDates(schedule.yearMonth);
   const weekCount = weekCountOf(schedule.yearMonth);
   const dates = view === "month" ? all : all.slice((activeWeek - 1) * 7, activeWeek * 7);
+  const visibleDates = new Set(dates);
   const today = `${nowYm}-${String(day).padStart(2, "0")}`;
 
   const cellMap = new Map(schedule.cells.map((c) => [`${c.nurseId}|${c.date}`, c]));
@@ -150,11 +151,14 @@ function toSheet(
       name: n.name,
       group: n.skillGroup ?? undefined,
       role: n.role,
-      dutyRole: n.dutyRole,
+      dutyRole: n.dutyRole === "NIGHT_ONLY" ? "GENERAL" : n.dutyRole,
       careerMonths: n.careerMonths ?? undefined,
       staffType: n.staffType,
       offTarget: stats.get(n.id)?.offTarget ?? undefined,
       offCarry: stats.get(n.id)?.offCarry || undefined,
+      offDatesOutsideView: all.filter((date) => !visibleDates.has(date)
+        && (!n.affiliationStart || date >= n.affiliationStart) && (!n.affiliationEnd || date <= n.affiliationEnd)
+        && cellMap.get(`${n.id}|${date}`)?.dutyCode === "O"),
       offAffiliation: n.affiliationStart ? {
         start: n.affiliationStart,
         end: n.affiliationEnd ?? null,
@@ -167,6 +171,7 @@ function toSheet(
         // 칸이 없으면 소속 기간 밖으로 보고 편집 불가로 둔다 (추측).
         const editable = c ? c.editable : false;
         return {
+          offDate: (!n.affiliationStart || d >= n.affiliationStart) && (!n.affiliationEnd || d <= n.affiliationEnd) ? d : null,
           duty: c?.dutyCode ?? null,
           editable,
           lockedNote: schedule.status === "DRAFT" && !editable ? lockedNote(d, n.affiliationStart, n.affiliationEnd) : undefined,

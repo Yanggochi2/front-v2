@@ -32,7 +32,7 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
   );
 }
 
-const DUTY_ROLES: DutyRole[] = ["GENERAL", "CHARGE", "NEW", "NIGHT_ONLY"];
+const DUTY_ROLES: DutyRole[] = ["GENERAL", "CHARGE", "NEW"];
 const STAFF_TYPES: StaffType[] = ["NURSE", "NURSING_ASSISTANT"];
 const GENDERS: Gender[] = ["FEMALE", "MALE"];
 
@@ -106,7 +106,7 @@ export default function NurseProfileFields({ draft, onChange, newNurses, errors 
       {/* 간호조무사는 일반 직급만, 프리셉터를 맡지 않는다 (11/13 계약) */}
       {isAssistant ? null : (
         <>
-          <Field label="직급" hint="차지·신입·나이트 전담은 근무 배정 규칙이 달라요">
+          <Field label="직급" hint="차지와 신입은 근무 배정 규칙이 달라요">
             <div className="flex flex-wrap gap-2">
               {DUTY_ROLES.map((r) => (
                 <RnOptionButton key={r} selected={draft.dutyRole === r} onClick={() => onChange({ dutyRole: r })}>

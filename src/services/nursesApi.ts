@@ -28,7 +28,7 @@ export function mapNurse(n: ApiNurse): Nurse {
     role: n.role,
     staffType: n.staffType,
     gender: n.gender,
-    dutyRole: n.dutyRole as DutyRole | undefined,
+    dutyRole: n.dutyRole === "NIGHT_ONLY" ? "GENERAL" : (n.dutyRole as DutyRole | undefined),
     isPreceptor: n.isPreceptor,
     status: (n.status ?? undefined) as NurseStatus | undefined,
     careerYears: n.careerMonths == null ? undefined : Math.floor(n.careerMonths / 12),

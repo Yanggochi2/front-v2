@@ -26,7 +26,8 @@ import OffConversionDialog from "./OffConversionDialog";
 import ScheduleOffReview from "./ScheduleOffReview";
 import ScheduleCellPopover from "./ScheduleCellPopover";
 import ScheduleConfirmDialog from "./ScheduleConfirmDialog";
-import ScheduleGrid, { type CellRange } from "./ScheduleGrid";
+import ScheduleGrid, { monthlyOffDates, type CellRange } from "./ScheduleGrid";
+import OffReviewDialog from "./OffReviewDialog";
 import ScheduleHeadcount from "./ScheduleHeadcount";
 import ScheduleFileMenu from "./ScheduleFileMenu";
 import RangeBar from "./RangeBar";
@@ -759,7 +760,7 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
       {offDetails?.offAffiliation && offDetails.offTarget !== undefined ? (
         <ScheduleConfirmDialog
           title={`${offDetails.name} OFF 산정 근거`}
-          description="교대 간호사의 기본 OFF 목표는 이번 달 소속 일수에 비례해 계산합니다. 주간 고정 근무, 나이트 전담, 휴직에는 각자의 근무 기준을 적용합니다."
+          description="교대 간호사의 기본 OFF 목표는 이번 달 소속 일수에 비례해 계산합니다. 주간 고정 근무와 휴직에는 각자의 근무 기준을 적용합니다."
           busy={false}
           error={null}
           onClose={() => setOffDetailsKey(null)}
@@ -774,11 +775,19 @@ export default function ScheduleSheet({ sheet }: { sheet: ScheduleSheetData }) {
               <><dt className="font-bold">병동 월 기준</dt><dd>{offDetails.offAffiliation.wardTarget}개</dd></>
             ) : null}
             <dt className="font-bold">이번 달 OFF 목표</dt><dd>{offDetails.offTarget}개</dd>
+            <dt className="font-bold">월 사용 OFF</dt><dd>{monthlyOffDates(offDetails).length}개</dd>
+            <dt className="font-bold">OFF 날짜</dt><dd>{monthlyOffDates(offDetails).map((d) => `${Number(d.slice(8))}일`).join(", ") || "없음"}</dd>
             {(offDetails.offCarry ?? 0) > 0 ? (
               <><dt className="font-bold">지난달 이월 OFF</dt><dd>{offDetails.offCarry}개</dd></>
             ) : null}
           </dl>
         </ScheduleConfirmDialog>
+      ) : null}
+      {editor.blockedOff ? (
+        <OffReviewDialog key={editor.blockedOff.version} groups={editor.blockedOff.groups}
+          scheduleId={api.scheduleId} yearMonth={sheet.yearMonth} busy={editor.saving} error={editor.saveError}
+          requireAll onClose={editor.dismissBlockedOff}
+          onConvert={(cells) => void editor.convertBlockedOff(cells).then((ok) => { if (ok) router.refresh(); })} />
       ) : null}
       {popover ? (
         <ScheduleCellPopover
