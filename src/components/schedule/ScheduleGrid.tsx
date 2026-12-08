@@ -138,7 +138,7 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
             ))}
             {isMonth ? (
               <th scope="col" className={`sticky top-0 right-0 z-30 w-[72px] border-b border-line bg-canvas text-[16px] font-bold text-ink-sub ${headH}`}>
-                사용 OFF
+                {showRemaining ? "월 사용 OFF" : "월 휴무"}
               </th>
             ) : checkColumn ? (
               <th scope="col" className="w-[112px] border-b border-transparent bg-white" aria-label="확인 필요" />
@@ -355,7 +355,12 @@ export default function ScheduleGrid({ view, days, rows, coverage, selected, spo
 
 // 그 달에 넣은 OFF(O) 개수. 연차(AL)·교육(ED)은 O로 세지 않는다 (백엔드 remainingOff와 같은 기준).
 // 저장 전에 칸을 고쳐도 바로 바뀌도록 지금 칸으로 센다 (월간은 그 달 모든 날짜를 갖고 있다).
-const countOffs = (row: ScheduleRow) => row.cells.filter((c) => c.duty === "O").length;
+const countOffs = (row: ScheduleRow) => (row.offDatesOutsideView?.length ?? 0)
+  + row.cells.filter((c) => c.duty === "O" && c.offDate !== null).length;
+
+export function monthlyOffDates(row: ScheduleRow): string[] {
+  return [...(row.offDatesOutsideView ?? []), ...row.cells.flatMap((c) => c.duty === "O" && c.offDate ? [c.offDate] : [])].sort();
+}
 
 // 남은 OFF = max(OFF 목표 - 넣은 O, 0). 백엔드 statistics.remainingOff와 같은 식이다. 이름 칸 옆에 둔다.
 // 지난달에서 넘어온 OFF(이월)가 있으면 숫자 뒤에 "+이월"을 작게 붙인다 (목표에 이미 들어 있음).

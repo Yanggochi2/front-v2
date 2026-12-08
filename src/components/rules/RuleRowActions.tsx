@@ -32,6 +32,10 @@ export default function RuleRowActions({ rule, onEdit, onChanged, onDeleted }: P
     if (await submit(() => deleteRule(rule.id))) onDeleted(rule.id);
   }
 
+  if (rule.locked && rule.code === "OFF_TARGET") {
+    return <span className="text-[14px] font-medium text-ink-mute">월 OFF 한도 적용</span>;
+  }
+
   return (
     <div className="flex flex-col gap-1">
       {confirmDelete ? (

@@ -1,12 +1,12 @@
 import { ApiError } from "@/lib/apiClient";
+import { todayKst } from "@/lib/schedulePeriod";
 import type { StatsData } from "@/types/stats.type";
 import { getScheduleByYearMonth } from "./scheduleApi";
 
 // 통계 전용 API는 없다. 그 달 근무표 응답의 statistics(간호사별 집계)를 쓴다.
 // 그 달 근무표가 없으면(404) 빈 결과.
 export async function getStats(yearMonth?: string): Promise<StatsData> {
-  const now = new Date();
-  const ym = yearMonth ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const ym = yearMonth ?? todayKst().yearMonth;
   const periodLabel = `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
   try {
     const schedule = await getScheduleByYearMonth(ym);

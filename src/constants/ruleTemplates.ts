@@ -45,6 +45,20 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
     defaultStrength: "REQUIRED",
   },
   {
+    code: "MAX_CONSECUTIVE_DAYS",
+    name: "연속 데이 제한",
+    parts: ["일반 교대 자동 생성에서 연속 데이 최대", { key: "max", unit: "일", min: 1, max: 31, defaultValue: 4 }],
+    addable: false,
+    defaultStrength: "RECOMMENDED",
+  },
+  {
+    code: "MAX_CONSECUTIVE_EVENINGS",
+    name: "연속 이브닝 제한",
+    parts: ["자동 생성에서 연속 이브닝 최대", { key: "max", unit: "일", min: 1, max: 31, defaultValue: 4 }],
+    addable: false,
+    defaultStrength: "RECOMMENDED",
+  },
+  {
     code: "MAX_CONSECUTIVE_WORK",
     name: "최대 연속 근무",
     parts: ["연속 근무 최대", { key: "max", unit: "일", min: 1, max: 31, defaultValue: 5 }],
@@ -54,7 +68,7 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   {
     code: "NIGHT_TO_DAY",
     name: "역순환 금지",
-    parts: ["E→D, N→D, N→E처럼 근무 사이 휴식이 11시간보다 짧은 순서는 넣지 않아요"],
+    parts: ["교대 간 휴식이 짧아질 수 있는 E→D, N→D, N→E 순서를 막아요"],
     addable: false,
     defaultStrength: "REQUIRED",
   },
@@ -97,13 +111,6 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
     defaultStrength: "REQUIRED",
   },
   {
-    code: "NIGHT_ONLY_SHIFT",
-    name: "나이트 전담",
-    parts: ["나이트 전담 간호사는 나이트만 (월 15회 이내)"],
-    addable: false,
-    defaultStrength: "REQUIRED",
-  },
-  {
     code: "SHIFT_BLOCK",
     name: "같은 근무 이어서",
     parts: ["같은 근무를 2일 이상 이어서 배치해요 (퐁당퐁당 피하기)"],
@@ -134,9 +141,9 @@ export const RULE_TEMPLATES: RuleTemplate[] = [
   {
     code: "OFF_TARGET",
     name: "월 휴무 목표",
-    parts: ["월 휴무 수를 목표에 맞춰요"],
+    parts: ["월 OFF 한도를 넘으면 실제 연차 날짜를 확인해 주세요. 적게 사용한 OFF는 다음 달로 넘겨요"],
     addable: false,
-    defaultStrength: "RECOMMENDED",
+    defaultStrength: "REQUIRED",
   },
   {
     code: "WISH_OFF_IGNORED",

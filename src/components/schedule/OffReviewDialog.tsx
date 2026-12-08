@@ -16,12 +16,14 @@ type Props = {
   busy: boolean;
   error: string | null;
   projected?: StaffingHint;
+  requireAll?: boolean;
+  shortfall?: number;
   onConvert: (cells: ApiFixedCell[]) => void;
   onContinue?: () => void;
   onClose: () => void;
 };
 
-export default function OffReviewDialog({ groups, scheduleId, yearMonth, busy, error, projected, onConvert, onContinue, onClose }: Props) {
+export default function OffReviewDialog({ groups, scheduleId, yearMonth, busy, error, projected, requireAll, shortfall, onConvert, onContinue, onClose }: Props) {
   const [selected, setSelected] = useState<Record<string, string[]>>({});
   const [showHint, setShowHint] = useState(groups.length === 0);
   const [hint, setHint] = useState<StaffingHint | null>(null);
@@ -39,14 +41,15 @@ export default function OffReviewDialog({ groups, scheduleId, yearMonth, busy, e
   return (
     <ScheduleConfirmDialog
       title={showHint ? "파트별 추천 인원" : "초과 OFF 중 연차가 있나요?"}
-      description={showHint ? (projected && !groups.length
+      description={showHint ? (shortfall ? `현재 정원으로는 월 OFF 한도를 맞출 수 없어요. 최소 ${shortfall}칸을 조정해 주세요.`
+        : projected && !groups.length
         ? `현재 정원으로 생성하면 월 OFF 목표보다 약 ${projected.surplus}칸이 더 배정될 수 있어요.`
         : "연차 전환 없이 OFF를 유지해요. 현재 병동의 파트별 정원을 확인해 주세요.")
         : `OFF 목표를 넘은 휴무가 ${total}칸이에요. 실제 연차로 쓰는 날짜만 선택해 주세요.`}
       confirmLabel={showHint ? "그대로 생성" : "선택한 날짜만 연차로 전환"}
       busy={busy}
       error={error ?? hintError}
-      confirmDisabled={showHint ? loading : chosen.length === 0}
+      confirmDisabled={showHint ? loading : chosen.length === 0 || (!!requireAll && chosen.length !== total)}
       onConfirm={showHint ? onContinue : () => onConvert(chosen)}
       onClose={onClose}
     >
@@ -54,6 +57,9 @@ export default function OffReviewDialog({ groups, scheduleId, yearMonth, busy, e
         <div className="space-y-3">
           {loading ? <p role="status">추천 인원을 불러오는 중이에요.</p> : null}
           {projected ? <StaffingHintBox hint={projected} showRecommendation /> : hint ? <StaffingHintBox hint={hint} showRecommendation /> : null}
+          {shortfall && !projected && !hint ? (
+            <ScheduleButton size="xs" href={`/ward-settings?ym=${yearMonth}`}>병동 설정에서 정원 검토</ScheduleButton>
+          ) : null}
           {hintError ? (
             <div className="flex flex-wrap gap-2">
               <ScheduleButton size="xs" onClick={loadHint}>다시 불러오기</ScheduleButton>

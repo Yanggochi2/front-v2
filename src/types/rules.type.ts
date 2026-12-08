@@ -12,6 +12,7 @@ export type RuleItem = {
   parameters: Record<string, unknown>;
   enabled: boolean;
   builtIn: boolean; // 기본 규칙은 지울 수 없고 끄기만 된다
+  locked?: boolean;
   version: number;
 };
 

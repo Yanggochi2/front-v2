@@ -12,6 +12,7 @@ export type ApiRule = {
   version: number;
   // TODO: 백엔드 확정 후 결정 (지울 수 없는 기본 규칙 구분 필드. 없으면 code로 판단)
   builtIn?: boolean;
+  locked?: boolean;
 };
 
 // 규칙 추가. ⚠️ 명세에 없는 API (POST /wards/me/rules). TODO: 백엔드 확정 후 결정

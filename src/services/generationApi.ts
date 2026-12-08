@@ -66,8 +66,7 @@ export async function stopGeneration(jobId: string, body: ApiGenerationStop): Pr
 
 // GEN-04(규칙을 SOFT로 낮춰 다시 생성)는 화면에서 뺐다. 11/17 미팅: 하드/소프트 선택은 기획에 없고 헷갈린다.
 
-// GEN-05. 해 없음(NO_SOLUTION)이어도 가장 나은 결과를 근무표에 넣는다. 사용자에게 고르게 하지 않는다 (11/17 미팅).
-// 남은 위반은 근무표에 그대로 표시되고, 인원 적정성 알림이 이유를 알려 준다. 확정은 위반을 고쳐야 할 수 있다.
+// GEN-05. 정원 미달만 있는 부분 결과는 근무표에 표시한다.
 // 반영한 뒤의 근무표 버전을 돌려준다
 async function applyBestResult(job: ApiGenerationJob): Promise<number> {
   const schedule = await getScheduleById(job.scheduleId);
@@ -78,15 +77,19 @@ async function applyBestResult(job: ApiGenerationJob): Promise<number> {
   return res.schedule.version;
 }
 
-// 생성 작업이 끝났을 때 갈 화면. 해 없음이면 결과를 근무표에 넣고 근무표로 간다.
-// 근무표로 가면 true(인원 적정성 알림을 띄운다). 결과가 없는 실패(FAILED)는 실패 화면으로 간다.
+function canApplyPartialResult(job: ApiGenerationJob): boolean {
+  return job.partialResultAvailable !== false && Array.isArray(job.conflicts) && job.conflicts.length > 0
+    && job.conflicts.every((issue) => issue?.ruleCode === "COVERAGE");
+}
+
+// 정원·OFF 목표 이외의 위반은 기존 표를 두고 원인을 보여 준다.
 // version: 근무표로 갈 때 결과가 들어간 근무표 버전. 인원 적정성 알림을 이 버전이 화면에 올라온 뒤에 띄운다
 export async function settleGeneration(
   job: ApiGenerationJob,
   yearMonth: string,
 ): Promise<{ href: string; toSchedule: boolean; version: number | null }> {
   const toMonth = `/schedule?view=month&ym=${yearMonth}`;
-  if (job.status === "NO_SOLUTION") {
+  if (job.status === "NO_SOLUTION" && canApplyPartialResult(job)) {
     return { href: toMonth, toSchedule: true, version: await applyBestResult(job) };
   }
   if (job.status === "SUCCEEDED" || job.status === "STOPPED") {
@@ -136,7 +139,7 @@ export async function startGenerationForMonth(
   if (baseVersion !== schedule.version) {
     throw new ApiError(409, { code: "VERSION_CONFLICT", message: "근무표가 변경됐어요. 최신 상태에서 다시 시도해 주세요." });
   }
-  if (preview && !preview.fixedStaffingExcess?.length && (preview.excessOffs.length || preview.staffingSurplus)) {
+  if (preview && !preview.fixedStaffingExcess?.length && (preview.excessOffs.length || preview.staffingSurplus || preview.offLimitShortfall)) {
     throw new ApiError(422, { code: "EXCESS_OFF_CONFIRMATION", message: "생성 전에 초과 OFF를 확인해 주세요.", details: preview });
   }
   return startGeneration(schedule.id, {
@@ -153,6 +156,7 @@ export async function startGenerationForCells(
   cells: ApiFixedCell[],
   idempotencyKey: string,
   allowShortage = false,
+  approved?: ApprovedOffReview,
 ): Promise<{ job: ApiGenerationJob; changed: number | null }> {
   const schedule = await getScheduleById(scheduleId);
   if (schedule.status !== "DRAFT") {
@@ -160,11 +164,14 @@ export async function startGenerationForCells(
   }
   const picked = new Set(cells.map((c) => `${c.nurseId}|${c.date}`));
   const fixedCells = enteredCells(schedule).filter((c) => !picked.has(`${c.nurseId}|${c.date}`));
+  if (approved && approved.baseVersion !== schedule.version) {
+    throw new ApiError(409, { code: "VERSION_CONFLICT", message: "근무표가 변경됐어요. 최신 상태에서 다시 시도해 주세요." });
+  }
   const before = new Map(schedule.cells.map((c) => [`${c.nurseId}|${c.date}`, c.dutyCode]));
   // 골라서 다시 짜기도 같은 API라 인원이 모자란 달에는 allowShortage가 필요하다
   const job = await waitForGeneration(
     await startGeneration(schedule.id, { fixedCells, maxSeconds: GENERATE_MAX_SECONDS, allowShortage,
-      baseVersion: schedule.version }, idempotencyKey),
+      baseVersion: schedule.version, convertToAnnualLeave: approved?.cells }, idempotencyKey),
   );
   if (job.status !== "SUCCEEDED") return { job, changed: null };
   try {
@@ -252,22 +259,25 @@ export async function getGenerationFailure(jobId: string): Promise<GenerationFai
   }
   const noSolution = job.status === "NO_SOLUTION";
   // 하루 인원을 못 채워 실패했으면 규칙을 낮추는 대신 "이 인원으로는 안 된다"고 알린다 (11/17 미팅: 인원 적정성 알림)
-  const staffShortage = problems.some((p) => p.includes("인원 부족"));
+  const staffShortage = problems.some((p) => p.includes("인원 부족") || p.includes("인원 미달"));
+  const excessOff = Array.isArray(job.conflicts) && job.conflicts.some((issue) => issue?.ruleCode === "OFF_TARGET");
   return {
     jobId,
     yearMonth: schedule.yearMonth,
     title: noSolution ? "조건을 모두 맞추는 근무표를 찾지 못했어요" : "근무표를 만들지 못했어요",
     subtitle: `${periodLabel(schedule.yearMonth)} · 지키지 못한 규칙 ${problems.length || job.hardViolationCount}건`,
     cause: {
-      tag: staffShortage ? "인원 부족" : "원인",
-      headline: staffShortage
+      tag: excessOff ? "OFF 초과" : staffShortage ? "인원 부족" : "원인",
+      headline: excessOff ? "월 OFF 한도를 충족하는 근무표를 찾지 못했어요" : staffShortage
         ? "이 인원으로는 근무가 돌아가지 않습니다"
         : noSolution
           ? "지킬 수 없는 규칙이 있어요"
           : "생성 중에 문제가 생겼어요",
       detail:
         job.error ||
-        (staffShortage
+        (excessOff
+          ? "아래 간호사의 휴무 중 실제 연차가 있는지 확인해 주세요. 병동 정원이나 고정 칸을 조정한 뒤 다시 생성할 수 있어요."
+          : staffShortage
           ? "간호사 수에 비해 날마다 필요한 인원이 많아요. 간호사를 더 등록하거나 병동 설정의 하루 필요 인원을 확인한 뒤 다시 만들어 주세요."
           : problems.length > 0
             ? "아래 내용을 보고 규칙이나 인원을 조정한 뒤 다시 만들어 주세요."

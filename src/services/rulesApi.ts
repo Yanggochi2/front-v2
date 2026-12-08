@@ -33,7 +33,8 @@ export function toRuleItem(rule: ApiRule): RuleItem {
     sentence: toSentence(rule),
     parameters: rule.parameters ?? {},
     enabled: rule.enabled,
-    builtIn: rule.builtIn ?? BUILT_IN_RULE_CODES.includes(rule.code),
+    builtIn: rule.locked || (rule.builtIn ?? BUILT_IN_RULE_CODES.includes(rule.code)),
+    locked: rule.locked,
     version: rule.version,
   };
 }

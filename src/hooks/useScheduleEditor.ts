@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/apiClient";
 import { applyViolationFlags, countStaffingMismatchDays, forceScheduleOffs, patchScheduleCells, toCoverageStatuses, toIssues } from "@/services/scheduleApi";
-import type { ApiCellBulkPatchResult, ApiSchedule } from "@/types/scheduleApi.type";
+import type { ApiCellBulkPatchResult, ApiCellChange, ApiFixedCell, ApiOffReviewGroup, ApiSchedule } from "@/types/scheduleApi.type";
 import type { CoverageStatus, DutyCode, EditableDutyCode, ScheduleRow, ScheduleSheetData } from "@/types/schedule.type";
 
 type CellChange = { row: number; col: number; prev: DutyCode | null; next: DutyCode | null };
@@ -16,6 +16,7 @@ const SAVE_ERROR_MESSAGE: Record<string, string> = {
   SCHEDULE_LOCKED: "다른 사람이 편집 중이에요",
   PROTECTED_CELL: "이 칸은 바꿀 수 없어요",
   INVALID_SCHEDULE_STATE: "작성 중인 근무표만 고칠 수 있어요. 새로고침해 주세요",
+  EXCESS_OFF_CONFIRMATION: "월 OFF 한도를 넘었어요. 실제 연차인지 확인해 주세요",
 };
 const SAVE_ERROR_DEFAULT = "저장하지 못했어요. 잠시 후 다시 시도해 주세요";
 const saveErrorOf = (e: unknown) => (e instanceof ApiError && SAVE_ERROR_MESSAGE[e.code]) || SAVE_ERROR_DEFAULT;
@@ -34,6 +35,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   const [coverage, setCoverage] = useState<CoverageStatus[] | null>(sheet.coverage);
   const [staffingMismatchDays, setStaffingMismatchDays] = useState(sheet.staffingMismatchDays);
   const [offReview, setOffReview] = useState({ version: api.version, groups: sheet.excessOffGroups });
+  const [blockedOff, setBlockedOff] = useState<{ version: number; changes: ApiCellChange[]; groups: ApiOffReviewGroup[] } | null>(null);
   const [issues, setIssues] = useState(sheet.issues);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [future, setFuture] = useState<HistoryItem[]>([]);
@@ -78,13 +80,19 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
   }
 
   // 요청을 저장 줄 맨 뒤에 세운다. 성공하면 true, 실패하면 안내 문구를 띄우고 false.
-  function enqueue(send: (baseVersion: number) => Promise<ApiCellBulkPatchResult>): Promise<boolean> {
+  function enqueue(send: (baseVersion: number) => Promise<ApiCellBulkPatchResult>, attempted?: ApiCellChange[]): Promise<boolean> {
     setPendingWrites((count) => count + 1);
     const job = queueRef.current.then(async () => {
       try {
         applyResult(await send(versionRef.current));
         return true;
       } catch (e) {
+        if (attempted && e instanceof ApiError && e.code === "EXCESS_OFF_CONFIRMATION") {
+          const details = e.details as { excessOffGroups?: ApiOffReviewGroup[] };
+          if (details?.excessOffGroups?.length) setBlockedOff({
+            version: versionRef.current, changes: attempted, groups: details.excessOffGroups,
+          });
+        }
         setSaveError(saveErrorOf(e));
         return false;
       } finally {
@@ -97,7 +105,19 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
 
   function save(changes: CellChange[], pick: "prev" | "next"): Promise<boolean> {
     const body = changes.map((c) => ({ nurseId: rows[c.row].nurseKey, date: api.dates[c.col], dutyCode: c[pick] }));
-    return enqueue((baseVersion) => patchScheduleCells(api.scheduleId, { baseVersion, changes: body }));
+    return enqueue((baseVersion) => patchScheduleCells(api.scheduleId, { baseVersion, changes: body }), body);
+  }
+
+  async function convertBlockedOff(cells: ApiFixedCell[]): Promise<boolean> {
+    if (!blockedOff) return false;
+    const key = (c: ApiFixedCell) => `${c.nurseId}|${c.date}`;
+    const corrected = new Map(blockedOff.changes.map((c) => [key(c), c]));
+    for (const cell of cells) corrected.set(key(cell), { ...cell, dutyCode: "AL" });
+    const ok = await enqueue(() => patchScheduleCells(api.scheduleId, {
+      baseVersion: blockedOff.version, changes: [...corrected.values()],
+    }));
+    if (ok) setBlockedOff(null);
+    return ok;
   }
 
   // 여러 칸을 한 번에 같은 근무로 바꾼다. duty가 null이면 지우기(미배정).
@@ -122,7 +142,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     setDuties([{ row, col }], duty);
   }
 
-  // 강제 OFF: 고른 칸을 한 번에 OFF로 바꾼다. 인원 부족 등 위반이 생겨도 서버가 막지 않는다.
+  // 강제 OFF: 고른 칸을 한 번에 OFF로 바꾸고 월 한도를 검증한다.
   // 화면은 저장이 끝난 뒤에 바꾼다 (여러 칸이라 실패 시 깜빡이지 않게). 되돌리기 한 번에 전부 돌아간다.
   function forceOff(cells: CellPos[], reason: string): Promise<boolean> {
     if (!api.editable) return Promise.resolve(false);
@@ -134,6 +154,7 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     const trimmed = reason.trim();
     return enqueue((baseVersion) =>
       forceScheduleOffs(api.scheduleId, { baseVersion, cells: body, ...(trimmed ? { reason: trimmed } : {}) }),
+    body.map((c) => ({ ...c, dutyCode: "O" })),
     ).then((ok) => {
       if (ok) {
         writeCells(item, "next");
@@ -199,6 +220,9 @@ export function useScheduleEditor(sheet: ScheduleSheetData) {
     applyCoverage,
     staffingMismatchDays,
     offReview,
+    blockedOff,
+    convertBlockedOff,
+    dismissBlockedOff: () => setBlockedOff(null),
     issues,
     saveError,
     saving: pendingWrites > 0,

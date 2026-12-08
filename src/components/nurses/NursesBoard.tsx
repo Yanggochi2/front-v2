@@ -19,7 +19,7 @@ const SORTS: { value: NurseSortKey; label: string }[] = [
   { value: "name", label: "이름순" },
 ];
 
-const ROLE_FILTERS: RoleFilter[] = ["ALL", "CHARGE", "GENERAL", "NEW", "NIGHT_ONLY", "PRECEPTOR"];
+const ROLE_FILTERS: RoleFilter[] = ["ALL", "CHARGE", "GENERAL", "NEW", "PRECEPTOR"];
 
 type StaffFilter = StaffType | "ALL";
 const STAFF_FILTERS: StaffFilter[] = ["ALL", "NURSE", "NURSING_ASSISTANT"];

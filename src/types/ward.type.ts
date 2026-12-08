@@ -22,4 +22,6 @@ export type StaffingHint = {
   current: DailyStaff;
   /** 남는(+)·모자란(-) 근무일 수. 저장된 필요 인원 기준 */
   surplus: number;
+  surplusAfterRecommendation?: number;
+  dailyStaffingRecommended?: { date: string; D: number }[];
 };
