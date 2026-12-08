@@ -33,7 +33,7 @@ function toShortage(e: unknown): StaffingShortage | null {
 }
 
 // 자동 생성 시작 버튼용. 시작한 뒤 작업 상태에 맞는 화면(근무표 / 진행 / 실패)으로 이동한다.
-// 해 없음이어도 가장 나은 결과를 근무표에 넣고 근무표로 간다 (settleGeneration).
+// 부분 결과는 정원·OFF 목표 차이만 있는 경우 근무표에 반영한다 (settleGeneration).
 // 인원 부족으로 막히면 오류 대신 shortage를 채운다. 쓰는 화면이 StaffingShortageDialog로 보여 주고
 // allowShortage()로 다시 보내거나 dismissShortage()로 닫는다.
 export function useGenerationStart() {

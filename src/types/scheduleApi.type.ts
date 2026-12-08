@@ -117,6 +117,7 @@ export type ApiGenerationJob = {
   hardViolationCount: number;
   metrics: unknown; // TODO: 백엔드 확정 후 결정
   conflicts: unknown; // 명세에는 모양이 없다. 지금 백엔드는 해 없음일 때 지키지 못한 규칙을 위반(ApiViolation) 모양으로 준다
+  partialResultAvailable?: boolean;
   relaxations: ApiRelaxation[]; // 해 없음(NO_SOLUTION)일 때 완화할 수 있는 규칙들
   error?: string | null; // 실패(FAILED) 사유. 명세에는 없고 백엔드 응답에 있다
 };
@@ -154,6 +155,8 @@ export type ApiGenerationPreflight = {
     estimatedExcessOffs: number;
     current: Record<"D" | "E" | "N", number>;
     recommended: Record<"D" | "E" | "N", number>;
+    surplusAfterRecommendation?: number;
+    dailyStaffingRecommended?: { date: string; D: number }[];
   } | null;
 };
 

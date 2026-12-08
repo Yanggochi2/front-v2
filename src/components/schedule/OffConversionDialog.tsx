@@ -28,6 +28,7 @@ export default function OffConversionDialog({ preview, scheduleId, yearMonth, bu
   return <OffReviewDialog key={preview.baseVersion} groups={preview.excessOffGroups ?? legacyGroups(preview.excessOffs)}
     scheduleId={scheduleId} yearMonth={yearMonth} busy={busy} error={error}
     projected={surplus ? { yearMonth, current: surplus.current, recommended: surplus.recommended,
-      surplus: surplus.estimatedExcessOffs } : undefined}
+      surplus: surplus.estimatedExcessOffs, surplusAfterRecommendation: surplus.surplusAfterRecommendation,
+      dailyStaffingRecommended: surplus.dailyStaffingRecommended } : undefined}
     onConvert={onConfirm} onContinue={() => onConfirm([])} onClose={onClose} />;
 }

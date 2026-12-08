@@ -399,12 +399,15 @@ type ApiStaffingRecommendation = {
   current: StaffingHint["current"];
   surplus: number;
   surplusRecommended?: StaffingHint["recommended"];
+  surplusAfterRecommendation?: number;
+  dailyStaffingRecommended?: StaffingHint["dailyStaffingRecommended"];
 };
 
 export async function getScheduleStaffingHint(scheduleId: string, yearMonth: string): Promise<StaffingHint> {
   const r = await apiRequest<ApiStaffingRecommendation>(`${SCHEDULES}/${scheduleId}/staffing-recommendation`);
   const recommended = r.surplus < 0 ? r.recommended : (r.surplusRecommended ?? r.current);
-  return { yearMonth, recommended, current: r.current, surplus: r.surplus };
+  return { yearMonth, recommended, current: r.current, surplus: r.surplus,
+    surplusAfterRecommendation: r.surplusAfterRecommendation, dailyStaffingRecommended: r.dailyStaffingRecommended };
 }
 
 // 하루 필요 인원 추천 (#57). 다음 달 근무표가 있으면 다음 달, 없으면 이번 달 근무표로 계산한다.

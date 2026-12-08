@@ -15,7 +15,7 @@ type Props = {
 };
 
 export default function StaffingHintBox({ hint, staff, onApply, showRecommendation = false }: Props) {
-  const { recommended, current, surplus } = hint;
+  const { recommended, current, surplus, surplusAfterRecommendation, dailyStaffingRecommended = [] } = hint;
   const month = `${Number(hint.yearMonth.slice(5))}월`;
 
   if (surplus === 0 && !showRecommendation) {
@@ -46,6 +46,24 @@ export default function StaffingHintBox({ hint, staff, onApply, showRecommendati
         {noIncrease ? "월 기본 정원을 늘리기 어려우면 날짜별 정원을 확인해 주세요."
           : "남는 근무일로 데이·이브닝 정원을 조정할 수 있어요. 야간 정원과 날짜별 예외는 유지해요."}
       </p> : null}
+      {surplus > 0 && surplusAfterRecommendation !== undefined ? (
+        <p className="text-[15px] font-medium text-ink-sub">
+          기본 추천 정원 적용 후 예상 초과 OFF {surplusAfterRecommendation}칸
+        </p>
+      ) : null}
+      {dailyStaffingRecommended.length > 0 ? (
+        <details className="text-[15px] text-ink-sub">
+          <summary className="cursor-pointer font-medium">날짜별 데이 정원 제안 {dailyStaffingRecommended.length}일</summary>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-label="날짜별 데이 정원">
+            {dailyStaffingRecommended.map(({ date, D }) => (
+              <li key={date}>{Number(date.slice(5, 7))}월 {Number(date.slice(8))}일 D {D}명</li>
+            ))}
+          </ul>
+          <div className="mt-2">
+            <AdminButton href={`/schedule?view=month&ym=${hint.yearMonth}`}>근무표 날짜별 인원 확인</AdminButton>
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }
